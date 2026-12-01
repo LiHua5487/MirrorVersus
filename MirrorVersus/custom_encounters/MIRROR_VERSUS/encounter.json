@@ -1,0 +1,51 @@
+{
+  "id": 8809901,
+  "stageLevel": 60,
+  "stageType": "Abnormality",
+  "isBatonPassOn": true,
+  "participantInfo": {
+    "min": 1,
+    "max": 12
+  },
+  "battleCameraInfo": {
+    "defaultPosX": 0,
+    "defaultPosY": 0,
+    "defaultPosZ": 40
+  },
+  "waveList": [
+    {
+      "battleMapInfo": {
+        "mapName": "Cp9_HouseSpidersRoooftopAshes",
+        "mapSize": 33.33
+      },
+      "unitList": [],
+      "bgmList": [
+        "Battle_Cp9_Boss_9"
+      ],
+      "enemyPositionID": 8809900,
+      "allyPositionID": 1
+    }
+  ],
+  "staminaCost": 0,
+  "recommendedLevel": 60,
+  "turnLimit": 99,
+  "questlist": [
+    {
+      "args": [
+        "10"
+      ],
+      "localizeId": 1
+    }
+  ],
+  "rewardList": [],
+  "story": {
+    "enter": [],
+    "others": [],
+    "exit": []
+  },
+  "stageScriptList": [],
+  "uiConfigs": {
+    "recommendSyncLevel": 4
+  },
+  "abstainSupporterCharacterIds": []
+}

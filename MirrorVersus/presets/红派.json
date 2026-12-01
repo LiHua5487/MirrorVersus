@@ -1,0 +1,142 @@
+{
+  "StageId": 8809901,
+  "DisplayName": "\u955C\u50CF\u6F14\u7EC3\u573A",
+  "ReplaceVanillaEnemies": true,
+  "EnableEnemySlotEditor": true,
+  "EnableEnemySinStockUI": true,
+  "AllowFreeEnemyEgoInEditor": false,
+  "EnableSlotGrowthPerRound": false,
+  "InitialSinStockPerAttribute": 6,
+  "InitialSinStockByAttribute": {},
+  "Scene": {
+    "MapStageLabel": "9-50",
+    "BgmStageLabel": "9-50",
+    "MapName": "Cp9_HouseSpidersRoooftopAshes",
+    "MapSize": 33.33,
+    "BgmList": [
+      "Battle_Cp9_Boss_9"
+    ],
+    "EnemyPositionId": 0,
+    "EnemyFormationMode": "custom",
+    "AllyPositionId": 0,
+    "AllyFormationMode": "custom"
+  },
+  "Allies": [
+    {
+      "PersonalityId": 11016,
+      "Level": 65,
+      "SyncLevel": 4,
+      "StartSlots": 1,
+      "MaxSlots": 0,
+      "InitialSanity": 0,
+      "UseGacksungIllust": true,
+      "FormationSlot": -1,
+      "Egos": []
+    },
+    {
+      "PersonalityId": 10816,
+      "Level": 65,
+      "SyncLevel": 4,
+      "StartSlots": 1,
+      "MaxSlots": 0,
+      "InitialSanity": 0,
+      "UseGacksungIllust": true,
+      "FormationSlot": -1,
+      "Egos": []
+    },
+    {
+      "PersonalityId": 10717,
+      "Level": 65,
+      "SyncLevel": 4,
+      "StartSlots": 1,
+      "MaxSlots": 0,
+      "InitialSanity": 0,
+      "UseGacksungIllust": true,
+      "FormationSlot": -1,
+      "Egos": []
+    },
+    {
+      "PersonalityId": 11217,
+      "Level": 65,
+      "SyncLevel": 4,
+      "StartSlots": 1,
+      "MaxSlots": 0,
+      "InitialSanity": 0,
+      "UseGacksungIllust": true,
+      "FormationSlot": -1,
+      "Egos": []
+    }
+  ],
+  "AllyMaxActive": 0,
+  "EnemyMaxActive": 0,
+  "Enemies": [
+    {
+      "PersonalityId": 11016,
+      "Level": 65,
+      "SyncLevel": 4,
+      "StartSlots": 1,
+      "MaxSlots": 0,
+      "HpMultiplier": 1,
+      "InitialSanity": 0,
+      "UseGacksungIllust": true,
+      "AiMode": "Vanilla",
+      "AllowEgo": false,
+      "AllowDefense": true,
+      "DefenseChance": 0,
+      "EgoChance": 0,
+      "FormationSlot": -1,
+      "Egos": []
+    },
+    {
+      "PersonalityId": 10816,
+      "Level": 65,
+      "SyncLevel": 4,
+      "StartSlots": 1,
+      "MaxSlots": 0,
+      "HpMultiplier": 1,
+      "InitialSanity": 0,
+      "UseGacksungIllust": true,
+      "AiMode": "Vanilla",
+      "AllowEgo": false,
+      "AllowDefense": true,
+      "DefenseChance": 0,
+      "EgoChance": 0,
+      "FormationSlot": -1,
+      "Egos": []
+    },
+    {
+      "PersonalityId": 10717,
+      "Level": 65,
+      "SyncLevel": 4,
+      "StartSlots": 1,
+      "MaxSlots": 0,
+      "HpMultiplier": 1,
+      "InitialSanity": 0,
+      "UseGacksungIllust": true,
+      "AiMode": "Vanilla",
+      "AllowEgo": false,
+      "AllowDefense": true,
+      "DefenseChance": 0,
+      "EgoChance": 0,
+      "FormationSlot": -1,
+      "Egos": []
+    },
+    {
+      "PersonalityId": 11217,
+      "Level": 65,
+      "SyncLevel": 4,
+      "StartSlots": 1,
+      "MaxSlots": 0,
+      "HpMultiplier": 1,
+      "InitialSanity": 0,
+      "UseGacksungIllust": true,
+      "AiMode": "Vanilla",
+      "AllowEgo": false,
+      "AllowDefense": true,
+      "DefenseChance": 0,
+      "EgoChance": 0,
+      "FormationSlot": -1,
+      "Egos": []
+    }
+  ]
+}

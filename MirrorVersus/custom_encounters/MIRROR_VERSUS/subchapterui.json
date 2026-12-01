@@ -1,0 +1,32 @@
+{
+  "chapterId": 2,
+  "subchapterId": 8809901,
+  "nodeId": 8809901,
+  "storyIdInTheaterData": 0,
+  "isUnlockByUnlockCode": false,
+  "unlockCode": 101,
+  "relatedData": {
+    "chapterId": 2,
+    "subchapterId": 0,
+    "nodeId": 0
+  },
+  "uiConfig": {
+    "customChapterText": "遭遇战·镜像演练场",
+    "chapterTagIconType": "BATTLE",
+    "region": "p",
+    "mapAreaId": 101,
+    "timeLine": "PLAYGROUND",
+    "illustId": "story-id_E041X",
+    "chapterTitleText": "",
+    "descriptionText": "",
+    "iconId": "",
+    "bgmId": ""
+  },
+  "type": "STAGE_NODE",
+  "isHidden": false,
+  "abstainSupporterCharacterIds": [],
+  "requireClearNodeList": [],
+  "requireItemList": [],
+  "rewardList": [],
+  "eventScriptList": []
+}
