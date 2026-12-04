@@ -77,6 +77,12 @@ html, body {
 @keyframes spinCW  { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes spinCCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
+/* Pause continuous GPU compositing (animated blur + backdrop-filter) while browser is unfocused or game is in battle */
+body.gpu-saver .spin-slow,
+body.gpu-saver .spin-rev { animation-play-state: paused !important; }
+body.gpu-saver .bg-beams { filter: none !important; opacity: 0.55; }
+body.gpu-saver * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
 .stage-chrome { position: fixed; inset: 12px; border: 1px solid rgba(45,123,194,0.13); pointer-events: none; z-index: 1; }
 .chrome-corner { position: absolute; width: 18px; height: 18px; border: 2px solid rgba(45,123,194,0.42); }
 .chrome-tl { top: -1px; left: -1px; border-right: none; border-bottom: none; }
@@ -141,14 +147,20 @@ html, body {
 .tab-badge.red { background: rgba(198,48,78,0.12); color: var(--red-deep); }
 
 /* Header Right */
-.header-actions { display: flex; align-items: center; gap: 14px; }
+.header-actions { display: flex; align-items: center; gap: 12px; }
 .dirty-indicator {
-  display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700;
-  color: var(--red-main); opacity: 0; transform: translateX(6px);
-  transition: opacity 0.22s var(--ease-out), transform 0.22s var(--ease-out); pointer-events: none;
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700;
+  padding: 5px 11px; border-radius: 999px;
+  color: #1d7a4c; background: rgba(31,157,104,0.10); border: 1px solid rgba(31,157,104,0.22);
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
 }
-.dirty-indicator.visible { opacity: 1; transform: translateX(0); }
-.dirty-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red-main); box-shadow: 0 0 8px rgba(198,48,78,0.65); }
+.dirty-dot { width: 7px; height: 7px; border-radius: 50%; background: #1f9d68; box-shadow: 0 0 6px rgba(31,157,104,0.45); transition: background 0.2s ease, box-shadow 0.2s ease; }
+.dirty-indicator.pending { color: #b7791f; background: rgba(217,119,6,0.10); border-color: rgba(217,119,6,0.26); }
+.dirty-indicator.pending .dirty-dot { background: #d97706; box-shadow: 0 0 7px rgba(217,119,6,0.55); }
+.dirty-indicator.saving { color: var(--blue-deep); background: rgba(45,123,194,0.10); border-color: rgba(45,123,194,0.26); }
+.dirty-indicator.saving .dirty-dot { background: var(--blue-main); box-shadow: 0 0 7px rgba(45,123,194,0.55); }
+.dirty-indicator.error { color: var(--red-deep); background: rgba(198,48,78,0.10); border-color: rgba(198,48,78,0.28); cursor: pointer; }
+.dirty-indicator.error .dirty-dot { background: var(--red-main); box-shadow: 0 0 8px rgba(198,48,78,0.65); }
 
 /* Buttons with Smooth Micro-Motion */
 .btn {
@@ -589,6 +601,16 @@ html, body {
 .tile-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .tile-label { font-size: 13px; font-weight: 800; color: var(--ink-deep); }
 .tile-val { font-family: var(--font-mono); font-size: 13px; font-weight: 800; color: var(--blue-deep); }
+.tile-num-input {
+  width: 54px; height: 24px; padding: 0 6px; border-radius: 6px;
+  border: 1px solid rgba(45,123,194,0.20); background: rgba(232,240,250,0.62);
+  font-family: var(--font-mono); font-size: 13px; font-weight: 800; color: var(--blue-deep);
+  text-align: center; outline: none; transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.tile-num-input:hover { border-color: rgba(45,123,194,0.42); background: rgba(255,255,255,0.9); }
+.tile-num-input:focus { border-color: var(--blue-main); background: #fff; box-shadow: 0 0 0 3px rgba(87,199,245,0.24); }
+.tile-num-input::-webkit-outer-spin-button,
+.tile-num-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .tile-sub { font-size: 11.5px; color: var(--ink-muted); margin-top: 2px; }
 
 /* Precision Stepper Input (− [value] +) */
@@ -887,15 +909,15 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
 .stage-preview-box {
   position: relative;
   width: 100%;
-  height: 154px;
+  height: 180px;
   margin-top: 4px;
   overflow: hidden;
-  background: radial-gradient(circle at 25% 25%, rgba(87,199,245,0.22), transparent 60%), linear-gradient(140deg, #162033, #232d46);
+  background: #121722;
   border: 1px solid rgba(45,123,194,0.24);
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
 }
 .stage-preview-img {
-  width: 100%; height: 100%; object-fit: cover; display: block;
+  width: 100%; height: 100%; object-fit: cover; object-position: center 54%; display: block;
   transition: opacity 0.25s ease, transform 0.4s var(--ease-out);
 }
 .stage-preview-box:hover .stage-preview-img { transform: scale(1.03); }
@@ -951,6 +973,9 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
 .preset-active-tag {
   font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 99px; flex-shrink: 0;
   background: rgba(45,123,194,0.14); color: var(--blue-deep); border: 1px solid rgba(45,123,194,0.28);
+}
+.preset-active-tag.enemy {
+  background: rgba(198,48,78,0.12); color: var(--red-deep); border-color: rgba(198,48,78,0.28);
 }
 .preset-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .preset-actions .btn { padding: 6px 11px; font-size: 12.5px; }
@@ -1309,7 +1334,7 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
   transition: transform 0.16s var(--ease-out), border-color 0.16s ease;
 }
 .vs-stage-card:hover { transform: translateY(-2px); border-color: var(--blue-main); }
-.vs-stage-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vs-stage-card img { width: 100%; height: 100%; object-fit: cover; object-position: center 54%; display: block; }
 .vs-stage-overlay {
   position: absolute; inset: 0; padding: 8px 10px;
   background: linear-gradient(180deg, rgba(12,18,30,0.25) 0%, rgba(12,18,30,0.82) 100%);
@@ -1484,7 +1509,7 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
     </nav>
 
     <div class="header-actions">
-      <div class="dirty-indicator" id="dirtyIndicator"><span class="dirty-dot"></span>未保存</div>
+      <div class="dirty-indicator" id="dirtyIndicator" onclick="saveAndHotReload()"><span class="dirty-dot"></span><span id="saveStatusText">已保存</span></div>
       <button class="btn btn-save" id="saveBtn" onclick="saveAndHotReload()">保存并应用</button>
     </div>
   </header>
@@ -1527,7 +1552,7 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
         </div>
 
         <div class="vs-stage-card" onclick="switchTab('scene')" title="点击修改战场场景与 BGM">
-          <img id="vsStageImg" src="" alt="" onerror="this.style.opacity='0'" />
+          <img id="vsStageImg" src="" alt="" />
           <div class="vs-stage-overlay">
             <div class="vs-stage-tags">
               <span class="vs-stage-tag" id="vsStageMapTag">场景 9-50</span>
@@ -1650,11 +1675,10 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
 
           <div class="setting-tile row-mode">
             <div>
-              <div class="tile-label">敌方手动改招免资源耗</div>
-              <div class="tile-sub">局内点敌槽换 E.G.O 不扣罪孽</div>
+              <div class="tile-label">使用 E.G.O 不消耗资源</div>
             </div>
             <label class="switch">
-              <input type="checkbox" id="chkFreeEgo" onchange="updateConfig('allowFreeEnemyEgoInEditor', this.checked)" />
+              <input type="checkbox" id="chkFreeEgo" onchange="updateRule('freeEgoResources', this.checked)" />
               <span class="switch-track"></span>
             </label>
           </div>
@@ -2123,8 +2147,7 @@ let state = {
   rules: null,
   presets: [],
   presetDetails: [],
-  activePresetName: '',
-  activePresetSide: 'enemy',
+  activePresetBySide: { ally: '', enemy: '' },
   presetSaveSource: 'enemy',
   editingSide: 'enemy',
   currentTab: 'vs',
@@ -2157,10 +2180,38 @@ function paintSliderTrack(input) {
   input.style.background = `linear-gradient(90deg, #2d7bc2 0%, #8b6ce8 ${pct}%, rgba(45,123,194,0.16) ${pct}%)`;
 }
 
+let autoSaveTimer = null;
+let saveInFlight = false;
+let pendingAutoSave = false;
+
+function setSaveStatus(mode, text) {
+  const el = document.getElementById('dirtyIndicator');
+  const txt = document.getElementById('saveStatusText');
+  if (el) {
+    el.classList.remove('pending', 'saving', 'error');
+    if (mode && mode !== 'saved') el.classList.add(mode);
+  }
+  if (txt && text) txt.textContent = text;
+}
+
+function scheduleAutoSave() {
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(() => {
+    if (state.dirty) saveAndHotReload({ silent: true });
+  }, 1200);
+}
+
 function markDirty(flag = true) {
   state.dirty = flag;
-  document.getElementById('dirtyIndicator').classList.toggle('visible', flag);
-  document.getElementById('saveBtn').classList.toggle('dirty', flag);
+  const saveBtn = document.getElementById('saveBtn');
+  if (saveBtn) saveBtn.classList.toggle('dirty', flag);
+  if (flag) {
+    setSaveStatus('pending', '待保存');
+    scheduleAutoSave();
+  } else {
+    clearTimeout(autoSaveTimer);
+    setSaveStatus('saved', '已保存');
+  }
 }
 
 function showToast(msg, isError = false) {
@@ -2189,6 +2240,13 @@ function getEffectiveActiveCount(side = state.editingSide) {
   const cap = getSideMaxActive();
   return cap > 0 ? Math.min(list.length, cap) : list.length;
 }
+function getActivePresetName(side = state.editingSide) {
+  return state.activePresetBySide?.[side === 'ally' ? 'ally' : 'enemy'] || '';
+}
+function setActivePresetName(side, name) {
+  state.activePresetBySide = state.activePresetBySide || { ally: '', enemy: '' };
+  state.activePresetBySide[side === 'ally' ? 'ally' : 'enemy'] = name || '';
+}
 function toAllyUnit(u) {
   const start = clampInt(u.startSlots || 1, 1, 7);
   const maxS = (typeof u.maxSlots === 'number' && u.maxSlots > 0) ? clampInt(Math.max(start, u.maxSlots), 1, 7) : 0;
@@ -2198,8 +2256,14 @@ function toAllyUnit(u) {
     syncLevel: clampInt(u.syncLevel || 4, 1, 4),
     startSlots: start,
     maxSlots: maxS,
+    hpMultiplier: (typeof u.hpMultiplier === 'number' && u.hpMultiplier > 0) ? u.hpMultiplier : 1.0,
     initialSanity: clampInt(u.initialSanity || 0, -45, 45),
     useGacksungIllust: u.useGacksungIllust !== false,
+    aiMode: normalizeAiMode(u.aiMode),
+    allowEgo: !!u.allowEgo,
+    allowDefense: u.allowDefense !== false,
+    defenseChance: u.defenseChance || 0,
+    egoChance: u.egoChance || 0,
     formationSlot: typeof u.formationSlot === 'number' ? u.formationSlot : -1,
     egos: JSON.parse(JSON.stringify(u.egos || []))
   };
@@ -2213,7 +2277,7 @@ function toEnemyUnit(u) {
     syncLevel: clampInt(u.syncLevel || 4, 1, 4),
     startSlots: start,
     maxSlots: maxS,
-    hpMultiplier: 1.0,
+    hpMultiplier: (typeof u.hpMultiplier === 'number' && u.hpMultiplier > 0) ? u.hpMultiplier : 1.0,
     initialSanity: clampInt(u.initialSanity || 0, -45, 45),
     useGacksungIllust: u.useGacksungIllust !== false,
     aiMode: normalizeAiMode(u.aiMode),
@@ -2297,6 +2361,10 @@ function swapBothSides() {
   state.config.scene.allyFormationMode = state.config.scene.enemyFormationMode || 'custom';
   state.config.scene.enemyFormationMode = tmpMode;
 
+  const tmpPreset = getActivePresetName('ally');
+  setActivePresetName('ally', getActivePresetName('enemy'));
+  setActivePresetName('enemy', tmpPreset);
+
   state.selectedIndex = -1;
   markDirty(true);
   renderAll();
@@ -2339,6 +2407,18 @@ function renderGameStatusUi() {
     }
     btn.title = enemyCount === 0 ? '请先添加至少 1 名敌方罪人' : (gs.canLaunch ? '保存当前配置并直接拉起战斗（自动切回游戏窗口）' : gs.label);
   }
+  syncGpuSaverMode();
+}
+
+const isVideoExportPage = new URLSearchParams(location.search).get('video') === '1';
+function syncGpuSaverMode() {
+  if (isVideoExportPage) {
+    document.body.classList.remove('gpu-saver');
+    return;
+  }
+  const inBattle = state.gameStatus && state.gameStatus.state === 'battle';
+  const shouldSave = document.hidden || !document.hasFocus() || inBattle;
+  document.body.classList.toggle('gpu-saver', !!shouldSave);
 }
 
 let gameStatusTimer = null;
@@ -2374,13 +2454,17 @@ function startGameStatusPolling() {
   if (!visibilityHookBound) {
     visibilityHookBound = true;
     document.addEventListener('visibilitychange', () => {
+      syncGpuSaverMode();
       if (document.hidden) {
         clearTimeout(gameStatusTimer);
       } else {
         scheduleNextGameStatusPoll(150);
       }
     });
+    window.addEventListener('blur', syncGpuSaverMode);
+    window.addEventListener('focus', syncGpuSaverMode);
   }
+  syncGpuSaverMode();
   scheduleNextGameStatusPoll(1200);
 }
 
@@ -2433,8 +2517,10 @@ function renderVsSideGrid(side) {
   }
   if (selEl) {
     const presets = getPresetItems();
+    const curName = getActivePresetName(side);
     selEl.innerHTML = `<option value="">套用预设...</option>` +
       presets.map(p => `<option value="${esc(p.name)}">${esc(p.name)} (${(p.personalityIds || []).length}人)</option>`).join('');
+    selEl.value = presets.some(p => p.name === curName) ? curName : '';
   }
 
   gridEl.classList.toggle('dense', list.length > 6);
@@ -2490,10 +2576,27 @@ function renderVsArena() {
   if (mapTag) mapTag.textContent = `场景 ${mapLabel || '默认'}`;
   if (bgmTag) bgmTag.textContent = `BGM ${bgmLabel || '默认'}`;
   if (stageImg && mapLabel) {
-    const url = `/api/art/stage/${encodeURIComponent(mapLabel)}`;
+    const url = `/api/art/stage/${encodeURIComponent(mapLabel)}?v=7`;
     if (stageImg.dataset.stageLabel !== mapLabel) {
       stageImg.dataset.stageLabel = mapLabel;
-      stageImg.style.opacity = '1';
+      stageImg.dataset.tries = '0';
+      stageImg.style.opacity = '0';
+      stageImg.onload = () => {
+        if (stageImg.dataset.stageLabel === mapLabel) stageImg.style.opacity = '1';
+      };
+      stageImg.onerror = () => {
+        if (stageImg.dataset.stageLabel !== mapLabel) return;
+        stageImg.style.opacity = '0';
+        const tries = parseInt(stageImg.dataset.tries || '0', 10);
+        if (tries < 2) {
+          stageImg.dataset.tries = String(tries + 1);
+          setTimeout(() => {
+            if (stageImg.dataset.stageLabel === mapLabel) {
+              stageImg.src = `/api/art/stage/${encodeURIComponent(mapLabel)}?v=7&r=${tries + 1}&t=${Date.now()}`;
+            }
+          }, 1400);
+        }
+      };
       stageImg.src = url;
     }
   }
@@ -2517,6 +2620,7 @@ function renderVsArena() {
       if (r.enemyRemoveStagger > 0) tags.push(`<span class="pill rose">移混乱-${r.enemyRemoveStagger}</span>`);
       if (r.initialEgoResources > 0) tags.push(`<span class="pill">初始资源 ${r.initialEgoResources}</span>`);
       if (!r.passiveRequiresResources) tags.push(`<span class="pill">免资源被动</span>`);
+      if (r.freeEgoResources) tags.push(`<span class="pill">免耗E.G.O</span>`);
       if (r.coinProbCapPercent && r.coinProbCapPercent < 95) {
         const floor = 100 - r.coinProbCapPercent;
         tags.push(`<span class="pill amber">硬币 ${floor}%~${r.coinProbCapPercent}%</span>`);
@@ -2534,7 +2638,6 @@ function renderVsArena() {
 async function applyQuickPresetFromVs(side, selectEl) {
   const name = selectEl?.value || '';
   if (!name) return;
-  selectEl.value = '';
   await loadPresetToSide(name, side);
 }
 
@@ -2581,11 +2684,15 @@ async function init() {
   }
 }
 
+let catalogPollInFlight = false;
 function startCatalogPolling() {
   clearInterval(catalogPollTimer);
   catalogPollTimer = setInterval(async () => {
+    if (catalogPollInFlight) return;
+    catalogPollInFlight = true;
     try {
       const res = await fetch('/api/catalog-status');
+      if (!res.ok) return;
       state.catalogStatus = await res.json();
       updateLoadingRibbon();
       if (state.catalogStatus.ready) {
@@ -2593,6 +2700,9 @@ function startCatalogPolling() {
         await fetchCatalog();
       }
     } catch {}
+    finally {
+      catalogPollInFlight = false;
+    }
   }, 150);
 }
 
@@ -2660,9 +2770,10 @@ function getIdentityMeta(id) {
 function artUrl(id, mode = 'cg') { return `/api/art/personality/${id}?mode=${mode}`; }
 
 function handleArtError(img, id, mode) {
-  if (!img.dataset.retried && !state.catalogStatus.ready) {
-    img.dataset.retried = '1';
-    setTimeout(() => { img.src = artUrl(id, mode) + '&t=' + Date.now(); }, 1600);
+  const retries = parseInt(img.dataset.retries || '0', 10);
+  if (retries < 2) {
+    img.dataset.retries = String(retries + 1);
+    setTimeout(() => { img.src = artUrl(id, mode) + '&t=' + Date.now(); }, 1600 * (retries + 1));
     return;
   }
   img.style.display = 'none';
@@ -2968,7 +3079,10 @@ function renderUnitInspector() {
     </div>
 
     <div class="setting-tile">
-      <div class="tile-top"><span class="tile-label">初始理智</span><span class="tile-val" id="uSanityVal">${initSan}</span></div>
+      <div class="tile-top">
+        <span class="tile-label">初始理智</span>
+        <input type="number" class="tile-num-input" id="uSanityNum" min="-45" max="45" step="1" value="${initSan}" title="点击直接输入（-45 ~ 45）" onfocus="this.select()" onchange="onUnitSanityInput(+this.value)" />
+      </div>
       <div class="slider-row">
         <input type="range" id="uSanityRng" min="-45" max="45" step="1" value="${initSan}" oninput="onUnitSanityInput(+this.value)" />
       </div>
@@ -2983,9 +3097,15 @@ function renderUnitInspector() {
 function onUnitSanityInput(val) {
   const u = getActiveRoster()[state.selectedIndex];
   if (!u) return;
-  u.initialSanity = clampInt(val, -45, 45);
-  document.getElementById('uSanityVal').textContent = String(u.initialSanity);
-  paintSliderTrack(document.getElementById('uSanityRng'));
+  const clamped = Number.isFinite(val) ? clampInt(val, -45, 45) : (u.initialSanity || 0);
+  u.initialSanity = clamped;
+  const numEl = document.getElementById('uSanityNum');
+  const rngEl = document.getElementById('uSanityRng');
+  if (numEl) numEl.value = String(clamped);
+  if (rngEl) {
+    rngEl.value = String(clamped);
+    paintSliderTrack(rngEl);
+  }
   markDirty(true);
 }
 
@@ -3196,11 +3316,11 @@ function openDualFormationModal() {
   document.getElementById('dualFormationModal').classList.add('open');
 }
 
-function computeFormationPoints(activeCount, isCustomMode, allyMode) {
+function computeFormationPoints(activeCount, isCustomMode) {
   const preset = isCustomMode ? FORMATION_PRESETS[activeCount] : null;
   let pts = [];
   if (isCustomMode && preset) {
-    pts = preset.pts.map(p => allyMode ? [100 - p[0], p[1]] : p);
+    pts = preset.pts.slice();
   } else {
     for (let i = 0; i < activeCount; i++) {
       let basePt;
@@ -3211,7 +3331,7 @@ function computeFormationPoints(activeCount, isCustomMode, allyMode) {
         const row = i % 4;
         basePt = [Math.min(90, 16 + col * 24), 22 + row * 19];
       }
-      pts.push(allyMode ? [100 - basePt[0], basePt[1]] : basePt);
+      pts.push(basePt);
     }
   }
   return { pts, preset };
@@ -3236,7 +3356,7 @@ function renderDualFormationHalf(side) {
   const mode = getEffectiveFormationMode(activeCount, side);
   const canCustom = activeCount >= 1 && activeCount <= 6;
   const isCustomMode = canCustom && mode === 'custom';
-  const { pts, preset } = computeFormationPoints(activeCount, isCustomMode, allyMode);
+  const { pts, preset } = computeFormationPoints(activeCount, isCustomMode);
 
   if (modeBtn) {
     modeBtn.style.display = activeCount > 0 ? 'inline-flex' : 'none';
@@ -3267,8 +3387,8 @@ function renderDualFormationHalf(side) {
     if (!u || !pt) continue;
     const meta = getIdentityMeta(u.personalityId);
     const tip = isCustomMode
-      ? `#${i + 1} ${meta.sinnerName} · ${meta.title}（拖拽可与队友交换站位）`
-      : `#${i + 1} ${meta.sinnerName} · ${meta.title}`;
+      ? `#${i + 1} ${meta.name || ''} · ${meta.title}（拖拽可与队友交换站位）`
+      : `#${i + 1} ${meta.name || ''} · ${meta.title}`;
     const dragAttrs = isCustomMode
       ? `draggable="true" ondragstart="onFormationNodeDragStart(event, ${i}, '${side}')" ondragover="onFormationNodeDragOver(event, ${i}, '${side}')" ondragleave="onFormationNodeDragLeave(event)" ondrop="onFormationNodeDrop(event, ${i}, '${side}')" ondragend="onFormationNodeDragEnd(event)"`
       : `draggable="false"`;
@@ -3333,22 +3453,7 @@ function renderFormationPreview() {
     }
   }
 
-  let pts = [];
-  if (isCustomMode && preset) {
-    pts = preset.pts.map(p => allyMode ? [100 - p[0], p[1]] : p);
-  } else {
-    for (let i = 0; i < activeCount; i++) {
-      let basePt;
-      if (i < STANDARD_FORMATION_PTS.length) {
-        basePt = STANDARD_FORMATION_PTS[i];
-      } else {
-        const col = Math.floor(i / 4);
-        const row = i % 4;
-        basePt = [Math.min(90, 16 + col * 24), 22 + row * 19];
-      }
-      pts.push(allyMode ? [100 - basePt[0], basePt[1]] : basePt);
-    }
-  }
+  const { pts } = computeFormationPoints(activeCount, isCustomMode);
 
   const slotMap = isCustomMode ? getEffectiveFormationSlots(activeUnits) : activeUnits.map((_, i) => i);
   const hasSwapped = isCustomMode && slotMap.some((s, i) => s !== i);
@@ -3370,8 +3475,8 @@ function renderFormationPreview() {
     if (!u || !pt) continue;
     const meta = getIdentityMeta(u.personalityId);
     const tip = isCustomMode
-      ? `#${i + 1} ${meta.sinnerName} · ${meta.title}（拖拽可与队友交换站位）`
-      : `#${i + 1} ${meta.sinnerName} · ${meta.title}`;
+      ? `#${i + 1} ${meta.name || ''} · ${meta.title}（拖拽可与队友交换站位）`
+      : `#${i + 1} ${meta.name || ''} · ${meta.title}`;
     const dragAttrs = isCustomMode
       ? `draggable="true" ondragstart="onFormationNodeDragStart(event, ${i})" ondragover="onFormationNodeDragOver(event, ${i})" ondragleave="onFormationNodeDragLeave(event)" ondrop="onFormationNodeDrop(event, ${i})" ondragend="onFormationNodeDragEnd(event)"`
       : `draggable="false"`;
@@ -3527,6 +3632,7 @@ function clearRoster() {
   if (!arr.length) return;
   if (isAllySide()) state.config.allies = [];
   else state.config.enemies = [];
+  setActivePresetName(state.editingSide, '');
   state.selectedIndex = -1;
   markDirty(true);
   renderAll();
@@ -3733,10 +3839,11 @@ function openQuickSavePresetModal() {
 
   const updWrap = document.getElementById('quickSaveUpdateWrap');
   const updBtn = document.getElementById('btnQuickUpdateActive');
+  const activeName = getActivePresetName(state.editingSide);
   if (updWrap && updBtn) {
-    if (state.activePresetName) {
+    if (activeName) {
       updWrap.style.display = 'block';
-      updBtn.textContent = `直接更新当前预设「${state.activePresetName}」`;
+      updBtn.textContent = `直接更新当前${sideLbl}预设「${activeName}」`;
     } else {
       updWrap.style.display = 'none';
     }
@@ -3756,9 +3863,10 @@ async function confirmQuickSavePreset() {
 }
 
 async function confirmQuickUpdateActivePreset() {
-  if (!state.activePresetName) return;
+  const activeName = getActivePresetName(state.editingSide);
+  if (!activeName) return;
   state.presetSaveSource = state.editingSide;
-  await savePreset(state.activePresetName, state.editingSide);
+  await savePreset(activeName, state.editingSide);
   closeOverlays();
 }
 
@@ -3831,9 +3939,9 @@ function renderRulesForm() {
   document.getElementById('chkDeathSanity').checked = !!r.allowAllyDeathSanityLoss;
   document.getElementById('chkSlotTransfer').checked = !!r.slotTransfer;
   document.getElementById('chkSmartTargeting').checked = !!r.smartTargeting;
+  const freeEl = document.getElementById('chkFreeEgo');
+  if (freeEl) freeEl.checked = !!r.freeEgoResources;
   if (state.config) {
-    const freeEl = document.getElementById('chkFreeEgo');
-    if (freeEl) freeEl.checked = !!state.config.allowFreeEnemyEgoInEditor;
     const growthEl = document.getElementById('chkSlotGrowth');
     if (growthEl) growthEl.checked = !!state.config.enableSlotGrowthPerRound;
   }
@@ -3890,8 +3998,10 @@ async function resetRulesDraft() {
     const res = await fetch('/api/rules/default');
     const data = await res.json();
     state.rules = data.rules;
+    if (state.config) state.config.enableSlotGrowthPerRound = false;
     markDirty(true);
     renderRulesForm();
+    renderVsArena();
     showToast('已恢复默认规则');
   } catch {}
 }
@@ -3908,8 +4018,6 @@ function renderSceneForm() {
   const bgmLabel = c.scene?.bgmStageLabel || '';
   document.getElementById('inpMapStage').value = mapLabel;
   document.getElementById('inpBgmStage').value = bgmLabel;
-  const freeEl = document.getElementById('chkFreeEgo');
-  if (freeEl) freeEl.checked = !!c.allowFreeEnemyEgoInEditor;
   const growthEl = document.getElementById('chkSlotGrowth');
   if (growthEl) growthEl.checked = !!c.enableSlotGrowthPerRound;
 
@@ -3956,7 +4064,7 @@ async function loadStagePreview(label, attempt = 0) {
       }, 1400);
     }
   };
-  img.src = `/api/art/stage/${encodeURIComponent(label)}` + (attempt > 0 ? `?r=${attempt}&t=${Date.now()}` : '');
+  img.src = `/api/art/stage/${encodeURIComponent(label)}?v=7` + (attempt > 0 ? `&r=${attempt}&t=${Date.now()}` : '');
 
   if (attempt === 0) {
     try {
@@ -4075,7 +4183,7 @@ async function onPresetDrop(e, targetIdx) {
 
 function setPresetSaveSource(side) {
   state.presetSaveSource = side === 'ally' ? 'ally' : 'enemy';
-  updatePresetSaveSourceUi();
+  renderPresetList();
 }
 function updatePresetSaveSourceUi() {
   const aBtn = document.getElementById('btnPresetSrcAlly');
@@ -4093,19 +4201,24 @@ function renderPresetList() {
     el.innerHTML = `<div style="padding:36px 12px;text-align:center;color:var(--ink-muted);font-size:13px;">暂无预设</div>`;
     return;
   }
+  const allyActive = getActivePresetName('ally');
+  const enemyActive = getActivePresetName('enemy');
+  const srcActive = getActivePresetName(state.presetSaveSource);
   el.innerHTML = items.map((item, idx) => {
     const name = item.name || '';
-    const isActive = state.activePresetName && state.activePresetName === name;
+    const isAllyActive = !!(allyActive && allyActive === name);
+    const isEnemyActive = !!(enemyActive && enemyActive === name);
+    const isSrcActive = !!(srcActive && srcActive === name);
     const pids = Array.isArray(item.personalityIds) ? item.personalityIds : [];
     const avatarsHtml = pids.length
       ? `<div class="preset-avatars">${pids.map(pid => {
           const info = state.identityMap.get(pid);
-          const tip = info ? `${info.sinnerName} · ${info.title}` : `#${pid}`;
+          const tip = info ? `${info.name || ''} · ${info.title}` : `#${pid}`;
           return `<div class="preset-avatar" title="${esc(tip)}"><img src="${artUrl(pid, 'profile')}" loading="lazy" draggable="false" onerror="this.onerror=null;this.src='${artUrl(pid, 'info')}'" /></div>`;
         }).join('')}</div>`
       : '';
     return `
-      <div class="preset-item ${isActive ? 'active-preset' : ''}"
+      <div class="preset-item ${isSrcActive ? 'active-preset' : ''}"
            draggable="true"
            ondragstart="onPresetDragStart(event, ${idx})"
            ondragover="onPresetDragOver(event, ${idx})"
@@ -4116,15 +4229,16 @@ function renderPresetList() {
           <span class="preset-drag-handle" title="上下拖拽调整顺序">⋮⋮</span>
           <div class="preset-name-wrap">
             <span class="preset-name" title="${esc(name)}">${esc(name)}</span>
-            ${isActive ? '<span class="preset-active-tag">当前</span>' : ''}
+            ${isAllyActive ? '<span class="preset-active-tag">我方</span>' : ''}
+            ${isEnemyActive ? '<span class="preset-active-tag enemy">敌方</span>' : ''}
           </div>
           ${avatarsHtml}
         </div>
         <div class="preset-actions">
-          ${isActive ? `<button class="btn btn-update-preset" onclick="overwritePreset('${escJs(name)}')" title="用当前${state.presetSaveSource === 'ally' ? '我方' : '敌方'}编队更新此预设">更新</button>` : ''}
-          <button class="btn btn-ghost" onclick="loadPresetToSide('${escJs(name)}', 'ally')" title="载入到我方（蓝方）">→ 我方</button>
-          <button class="btn btn-ghost" onclick="loadPresetToSide('${escJs(name)}', 'enemy')" title="载入到敌方（红方）">→ 敌方</button>
-          <button class="btn btn-danger-soft" onclick="deletePreset('${escJs(name)}')">删除</button>
+          ${isSrcActive ? `<button class="btn btn-update-preset" data-preset="${esc(name)}" onclick="overwritePreset(this.dataset.preset)" title="用当前${state.presetSaveSource === 'ally' ? '我方' : '敌方'}编队更新此预设">更新</button>` : ''}
+          <button class="btn btn-ghost" data-preset="${esc(name)}" onclick="loadPresetToSide(this.dataset.preset, 'ally')" title="载入到我方（蓝方）">→ 我方</button>
+          <button class="btn btn-ghost" data-preset="${esc(name)}" onclick="loadPresetToSide(this.dataset.preset, 'enemy')" title="载入到敌方（红方）">→ 敌方</button>
+          <button class="btn btn-danger-soft" data-preset="${esc(name)}" onclick="deletePreset(this.dataset.preset)">删除</button>
         </div>
       </div>`;
   }).join('');
@@ -4135,17 +4249,24 @@ async function savePreset(explicitName = null, explicitSide = null) {
   const name = (explicitName !== null ? explicitName : (inp.value || '')).trim();
   if (!name) return showToast('请输入预设名称', true);
 
-  // Build universal preset payload (store the chosen side's roster into `enemies` so any preset loads cleanly to either side!)
-  const srcSide = explicitSide || (explicitName !== null ? state.activePresetSide : state.presetSaveSource);
-  const presetCfg = JSON.parse(JSON.stringify(state.config));
-  if (srcSide === 'ally') {
-    const allies = getActiveRoster('ally');
-    if (!allies.length) return showToast('当前我方编队为空', true);
-    presetCfg.enemies = allies.map(toEnemyUnit);
-    presetCfg.enemyMaxActive = state.config.allyMaxActive || 0;
-    presetCfg.scene = presetCfg.scene || {};
-    presetCfg.scene.enemyFormationMode = state.config.scene?.allyFormationMode || 'custom';
-  }
+  // Build clean single-side universal preset payload (store chosen roster in `enemies`, without dragging in opposite side or stage scene)
+  const srcSide = explicitSide || state.presetSaveSource || 'enemy';
+  const roster = getActiveRoster(srcSide);
+  if (!roster.length) return showToast(`当前${srcSide === 'ally' ? '我方' : '敌方'}编队为空`, true);
+  const formationMode = srcSide === 'ally'
+    ? (state.config.scene?.allyFormationMode || 'custom')
+    : (state.config.scene?.enemyFormationMode || 'custom');
+  const maxActive = srcSide === 'ally'
+    ? (state.config.allyMaxActive || 0)
+    : (state.config.enemyMaxActive || 0);
+  const presetCfg = {
+    displayName: name,
+    enemies: roster.map(toEnemyUnit),
+    enemyMaxActive: maxActive,
+    allies: [],
+    allyMaxActive: 0,
+    scene: { enemyFormationMode: formationMode }
+  };
 
   try {
     const res = await fetch('/api/preset/save', {
@@ -4154,19 +4275,19 @@ async function savePreset(explicitName = null, explicitSide = null) {
     });
     const data = await res.json();
     if (!data.ok) return showToast(data.error || '保存失败', true);
+    const savedName = data.name || name;
     state.presets = data.presets || [];
     state.presetDetails = data.presetDetails || [];
-    state.activePresetName = data.name || name;
-    state.activePresetSide = srcSide;
+    setActivePresetName(srcSide, savedName);
     if (explicitName === null && inp) inp.value = '';
     renderPresetList();
     renderVsArena();
-    showToast(explicitName !== null ? `已更新预设「${state.activePresetName}」` : data.message);
+    showToast(explicitName !== null ? `已更新${srcSide === 'ally' ? '我方' : '敌方'}预设「${savedName}」` : data.message);
   } catch { showToast('保存失败', true); }
 }
 
 async function overwritePreset(name) {
-  await savePreset(name);
+  await savePreset(name, state.presetSaveSource);
 }
 
 async function loadPresetToSide(name, side = 'enemy') {
@@ -4187,14 +4308,10 @@ async function loadPresetToSide(name, side = 'enemy') {
       if (typeof loaded.enemyMaxActive === 'number') state.config.enemyMaxActive = loaded.enemyMaxActive;
       state.config.scene = state.config.scene || {};
       if (loaded.scene?.enemyFormationMode) state.config.scene.enemyFormationMode = loaded.scene.enemyFormationMode;
-      // Preserve stage map/BGM if user loaded into enemy from scene tab and preset had them
-      if (loaded.scene?.mapStageLabel) state.config.scene.mapStageLabel = loaded.scene.mapStageLabel;
-      if (loaded.scene?.bgmStageLabel) state.config.scene.bgmStageLabel = loaded.scene.bgmStageLabel;
     }
 
     state.selectedIndex = -1;
-    state.activePresetName = data.name || name;
-    state.activePresetSide = side;
+    setActivePresetName(side, data.name || name);
     state.presetSaveSource = side;
     markDirty(true);
     renderAll();
@@ -4216,34 +4333,101 @@ async function deletePreset(name) {
     if (!data.ok) return showToast(data.error || '删除失败', true);
     state.presets = data.presets || [];
     state.presetDetails = data.presetDetails || [];
-    if (state.activePresetName === name) {
-      state.activePresetName = '';
-      const inp = document.getElementById('inpPresetName');
-      if (inp && inp.value.trim() === name) inp.value = '';
-    }
+    if (getActivePresetName('ally') === name) setActivePresetName('ally', '');
+    if (getActivePresetName('enemy') === name) setActivePresetName('enemy', '');
+    const inp = document.getElementById('inpPresetName');
+    if (inp && inp.value.trim() === name) inp.value = '';
     renderPresetList();
     showToast(data.message);
   } catch { showToast('删除失败', true); }
 }
 
-async function saveAndHotReload() {
+async function saveAndHotReload(opts = {}) {
+  const silent = !!(opts && opts.silent);
+  if (!state.config || !state.rules) return;
+  clearTimeout(autoSaveTimer);
+  if (saveInFlight) {
+    pendingAutoSave = true;
+    return;
+  }
+
+  saveInFlight = true;
+  pendingAutoSave = false;
   const btn = document.getElementById('saveBtn');
-  btn.disabled = true;
-  btn.textContent = '保存中...';
+  if (!silent && btn) {
+    btn.disabled = true;
+    btn.textContent = '保存中...';
+  }
+  setSaveStatus('saving', '保存中...');
+
   try {
     const res = await fetch('/api/save', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ config: state.config, rules: state.rules })
     });
     const data = await res.json();
-    if (!data.ok) return showToast('保存失败: ' + (data.error || ''), true);
-    state.config = data.config;
-    state.rules = data.rules;
-    markDirty(false);
+    if (!data.ok) {
+      setSaveStatus('error', '保存失败');
+      if (!silent) showToast('保存失败: ' + (data.error || ''), true);
+      return;
+    }
+    if (!pendingAutoSave) {
+      state.dirty = false;
+      if (btn) btn.classList.remove('dirty');
+      setSaveStatus('saved', '已保存');
+    }
+    if (!silent) showToast(data.message || '已保存并热重载');
+  } catch {
+    setSaveStatus('error', '保存失败');
+    if (!silent) showToast('保存失败，请确认游戏运行中', true);
+  } finally {
+    saveInFlight = false;
+    if (!silent && btn) {
+      btn.disabled = false;
+      btn.textContent = '保存并应用';
+    }
+    if (pendingAutoSave) {
+      pendingAutoSave = false;
+      saveAndHotReload({ silent: true });
+    }
+  }
+}
+
+window.__mvReloadFromServer = async function (opts = {}) {
+  try {
+    const res = await fetch('/api/state');
+    const data = await res.json();
+    if (data.config) {
+      state.config = data.config;
+      if (!Array.isArray(state.config.allies)) state.config.allies = [];
+      if (!Array.isArray(state.config.enemies)) state.config.enemies = [];
+    }
+    if (data.rules) state.rules = data.rules;
+    if (data.presets) state.presets = data.presets;
+    if (data.presetDetails) state.presetDetails = data.presetDetails;
+    if (data.gameStatus) state.gameStatus = data.gameStatus;
+    if (opts.allyPreset !== undefined) setActivePresetName('ally', opts.allyPreset);
+    if (opts.enemyPreset !== undefined) setActivePresetName('enemy', opts.enemyPreset);
+    state.selectedIndex = -1;
+    state.dirty = false;
+    const btn = document.getElementById('saveBtn');
+    if (btn) btn.classList.remove('dirty');
+    setSaveStatus('saved', '已保存');
     renderAll();
-    showToast(data.message || '已保存并热重载');
-  } catch { showToast('保存失败，请确认游戏运行中', true); }
-  finally { btn.disabled = false; btn.textContent = '保存并应用'; }
+    if (opts.tab) switchTab(opts.tab);
+  } catch {}
+};
+
+if (!new URLSearchParams(location.search).has('arena')) {
+  window.name = 'mv_main_console';
+  if (typeof BroadcastChannel !== 'undefined') {
+    const mvSyncCh = new BroadcastChannel('mv_console_sync');
+    mvSyncCh.onmessage = (ev) => {
+      if (ev.data && ev.data.type === 'sync_vs' && typeof window.__mvReloadFromServer === 'function') {
+        window.__mvReloadFromServer(ev.data);
+      }
+    };
+  }
 }
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
