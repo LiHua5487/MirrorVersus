@@ -852,7 +852,11 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
   border: 1px solid var(--glass-border); box-shadow: var(--shadow-soft);
   clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
 }
-.rules-hero-left { display: flex; align-items: center; gap: 16px; }
+.rules-hero-left { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.rules-hero-group { display: flex; align-items: center; gap: 10px; }
+.rules-hero-group.dimmed { opacity: 0.45; }
+.rules-hero-divider { width: 1px; height: 20px; background: var(--glass-line); }
+.rules-hero-scope-label { font-size: 14px; font-weight: 700; color: var(--text-sub); }
 .rules-hero-title { font-family: var(--font-serif); font-size: 17px; font-weight: 900; }
 
 .rules-cards-grid {
@@ -1636,11 +1640,21 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
   <section class="view-pane" id="tab-rules">
     <div class="rules-hero">
       <div class="rules-hero-left">
-        <label class="switch">
-          <input type="checkbox" id="ruleEnabledToggle" onchange="updateRule('enabled', this.checked)" />
-          <span class="switch-track"></span>
-        </label>
-        <div class="rules-hero-title">全局战斗规则（全关卡生效）</div>
+        <div class="rules-hero-group" id="ruleScopeGroup" title="关：仅对本 Mod 关卡生效&#10;开：对游戏内所有关卡生效">
+          <label class="switch">
+            <input type="checkbox" id="ruleAllStagesToggle" onchange="updateRule('applyToAllStages', this.checked)" />
+            <span class="switch-track"></span>
+          </label>
+          <span class="rules-hero-scope-label">全关卡生效</span>
+        </div>
+        <span class="rules-hero-divider"></span>
+        <div class="rules-hero-group">
+          <label class="switch">
+            <input type="checkbox" id="ruleEnabledToggle" onchange="updateRule('enabled', this.checked)" />
+            <span class="switch-track"></span>
+          </label>
+          <div class="rules-hero-title">战斗规则</div>
+        </div>
       </div>
       <button class="btn btn-danger-soft" onclick="resetRulesDraft()">恢复默认</button>
     </div>
@@ -3892,6 +3906,10 @@ function renderRulesForm() {
   const r = state.rules;
   if (!r) return;
 
+  const allStagesEl = document.getElementById('ruleAllStagesToggle');
+  if (allStagesEl) allStagesEl.checked = !!r.applyToAllStages;
+  const scopeGroup = document.getElementById('ruleScopeGroup');
+  if (scopeGroup) scopeGroup.classList.toggle('dimmed', !r.enabled);
   document.getElementById('ruleEnabledToggle').checked = !!r.enabled;
   document.getElementById('rulesStateBadge').textContent = r.enabled ? '开' : '关';
   document.getElementById('rulesCardsGrid').classList.toggle('dimmed', !r.enabled);
