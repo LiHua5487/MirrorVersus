@@ -98,13 +98,13 @@ body.gpu-saver * { backdrop-filter: none !important; -webkit-backdrop-filter: no
 
 /* Header */
 .top-header {
-  display: flex; align-items: center; justify-content: space-between; gap: 18px;
-  padding: 9px 20px; background: var(--glass-strong);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 9px 16px; background: var(--glass-strong);
   backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
   border: 1px solid var(--glass-border); box-shadow: var(--shadow-soft);
   clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
 }
-.brand { display: flex; align-items: center; gap: 13px; }
+.brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; white-space: nowrap; }
 .prism-diamond {
   width: 14px; height: 14px; flex-shrink: 0;
   background: linear-gradient(135deg, var(--prism-cyan), var(--prism-violet));
@@ -112,42 +112,43 @@ body.gpu-saver * { backdrop-filter: none !important; -webkit-backdrop-filter: no
   transition: transform 0.35s var(--ease-out);
 }
 .brand:hover .prism-diamond { transform: rotate(225deg) scale(1.1); }
-.brand-title { font-family: var(--font-serif); font-size: 20px; font-weight: 900; letter-spacing: 0.08em; }
+.brand-title { font-family: var(--font-serif); font-size: 19px; font-weight: 900; letter-spacing: 0.06em; white-space: nowrap; }
 .conn-pill {
   display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 99px;
-  font-size: 11.5px; font-weight: 700; color: #1b7a58; background: rgba(31,138,101,0.10);
+  font-size: 11.5px; font-weight: 700; color: #1b7a58; background: rgba(31,138,101,0.10); white-space: nowrap;
 }
 .conn-dot { width: 6px; height: 6px; border-radius: 50%; background: #1f9d71; }
 .conn-pill.offline { color: var(--red-deep); background: rgba(198,48,78,0.12); }
 .conn-pill.offline .conn-dot { background: var(--red-main); }
 
 /* Tabs */
-.nav-tabs { display: flex; align-items: center; gap: 6px; }
+.nav-tabs { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.nav-tabs::-webkit-scrollbar { display: none; }
 .nav-tab {
-  position: relative; border: none; background: transparent; padding: 10px 20px;
-  font-family: var(--font-sans); font-size: 15px; font-weight: 700; color: var(--ink-muted);
-  cursor: pointer; border-radius: 8px;
+  position: relative; border: none; background: transparent; padding: 9px 13px;
+  font-family: var(--font-sans); font-size: 14px; font-weight: 700; color: var(--ink-muted);
+  cursor: pointer; border-radius: 8px; white-space: nowrap; flex-shrink: 0;
   transition: color 0.2s var(--ease-out), background 0.2s var(--ease-out), transform 0.16s var(--ease-out);
 }
 .nav-tab:hover { color: var(--ink-deep); background: rgba(45,123,194,0.07); }
 .nav-tab:active { transform: scale(0.97); }
 .nav-tab.active { color: var(--blue-deep); background: rgba(45,123,194,0.07); }
 .nav-tab::after {
-  content: ""; position: absolute; left: 18px; right: 18px; bottom: 2px; height: 2.5px;
+  content: ""; position: absolute; left: 12px; right: 12px; bottom: 2px; height: 2.5px;
   background: linear-gradient(90deg, var(--prism-cyan), var(--blue-main), var(--prism-violet));
   border-radius: 2px; transform: scaleX(0); opacity: 0;
   transition: transform 0.28s var(--ease-out), opacity 0.2s ease;
 }
 .nav-tab.active::after { transform: scaleX(1); opacity: 1; }
 .tab-badge {
-  display: inline-block; margin-left: 6px; padding: 1px 7px; font-family: var(--font-mono);
+  display: inline-block; margin-left: 5px; padding: 1px 6px; font-family: var(--font-mono);
   font-size: 11px; font-weight: 700; border-radius: 99px;
   background: rgba(45,123,194,0.12); color: var(--blue-deep); vertical-align: 1px;
 }
 .tab-badge.red { background: rgba(198,48,78,0.12); color: var(--red-deep); }
 
 /* Header Right */
-.header-actions { display: flex; align-items: center; gap: 12px; }
+.header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; white-space: nowrap; }
 .dirty-indicator {
   display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700;
   padding: 5px 11px; border-radius: 999px;
@@ -1461,6 +1462,7 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
   .formation-popover { width: calc(100vw - 32px); }
 }
 </style>
+<link rel="stylesheet" href="/assets/draft/draft.css?v=6" />
 </head>
 <body>
 
@@ -1509,6 +1511,9 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
       </button>
       <button class="nav-tab" data-tab="scene" onclick="switchTab('scene')">
         场景与预设
+      </button>
+      <button class="nav-tab" data-tab="draft" onclick="switchTab('draft')">
+        抽取设置
       </button>
     </nav>
 
@@ -1581,6 +1586,11 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
         <button class="btn-launch-hero" id="btnLaunchBattle" onclick="launchBattleFromWeb()" disabled>
           ▶ 一键开战
         </button>
+
+        <div class="vs-util-row">
+          <button class="btn btn-save" onclick="window.__mvDraftRunOnVs && window.__mvDraftRunOnVs()">✦ 随机抽取</button>
+          <button class="btn btn-ghost" style="flex:0 0 auto;padding:7px 11px;" onclick="switchTab('draft')" title="抽取设置">⚙</button>
+        </div>
 
         <div class="vs-util-row">
           <button class="btn btn-ghost" onclick="swapBothSides()" title="将我方与敌方阵容互换">⇄ 红蓝互换</button>
@@ -1928,6 +1938,9 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
       </div>
     </div>
   </section>
+
+  <!-- ================= TAB 4: DRAFT SETTINGS ================= -->
+  <section class="view-pane" id="tab-draft"></section>
 </div>
 
 <div class="drawer-backdrop" id="backdrop" onclick="closeOverlays()"></div>
@@ -2119,8 +2132,7 @@ const SINNERS = [
   { id: 1, name: '李箱' }, { id: 2, name: '浮士德' }, { id: 3, name: '堂吉诃德' },
   { id: 4, name: '良秀' }, { id: 5, name: '默尔索' }, { id: 6, name: '鸿璐' },
   { id: 7, name: '希斯克利夫' }, { id: 8, name: '以实玛利' }, { id: 9, name: '罗佳' },
-  { id: 10, name: '辛克莱' }, { id: 11, name: '奥提斯' }, { id: 12, name: '格里高尔' },
-  { id: -1, name: '其他' }
+  { id: 10, name: '辛克莱' }, { id: 11, name: '奥提斯' }, { id: 12, name: '格里高尔' }
 ];
 
 const EGO_TIERS = ['ZAYIN', 'TETH', 'HE', 'WAW', 'ALEPH'];
@@ -2338,6 +2350,8 @@ function switchTab(tab) {
     lastPreviewLabel = '';
     scheduleStagePreview(state.config.scene.mapStageLabel, true);
     updatePresetSaveSourceUi();
+  } else if (tab === 'draft') {
+    if (typeof window.__mvDraftOnTabShow === 'function') window.__mvDraftOnTabShow();
   }
   if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
 }
@@ -2665,7 +2679,7 @@ function toggleFormationWidget(forceState = null) {
 
 async function init() {
   const hashTab = (location.hash || '').replace('#', '');
-  if (['vs', 'ally', 'enemy', 'roster', 'rules', 'scene'].includes(hashTab)) switchTab(hashTab);
+  if (['vs', 'ally', 'enemy', 'roster', 'rules', 'scene', 'draft'].includes(hashTab)) switchTab(hashTab);
   else switchTab('vs');
 
   renderStaggerButtons();
@@ -2736,6 +2750,7 @@ async function fetchCatalog() {
     renderUnitInspector();
     renderFormationPreview();
     renderPresetList();
+    if (typeof window.__mvDraftOnDataReady === 'function') window.__mvDraftOnDataReady();
     if (document.getElementById('pickerDrawer').classList.contains('open')) renderPickerGrid();
     if (document.getElementById('egoModal').classList.contains('open')) renderEgoModalBody();
   } catch {}
@@ -4462,5 +4477,6 @@ window.addEventListener('keydown', e => {
 
 init();
 </script>
+<script src="/assets/draft/draft.js?v=13" defer></script>
 </body>
 </html>

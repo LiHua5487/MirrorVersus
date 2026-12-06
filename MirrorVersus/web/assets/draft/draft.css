@@ -1,0 +1,255 @@
+/* MirrorVersus 随机抽取 · 极简原生样式补充（完全复用主配置台设计系统） */
+
+.draft-layout {
+  display: grid;
+  grid-template-columns: 304px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.draft-seg-inline {
+  min-width: 148px;
+}
+
+.draft-panel-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.draft-panel-bar .seg-group {
+  min-width: 170px;
+}
+
+.draft-panel-bar .text-input {
+  flex: 1;
+  min-width: 130px;
+}
+
+.draft-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  gap: 8px;
+  max-height: 580px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.draft-id-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: 8px;
+  max-height: 540px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.draft-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: var(--tile-bg);
+  border: 1px solid var(--tile-border);
+  transition: opacity 0.14s ease, border-color 0.14s ease;
+}
+
+.draft-row.excluded {
+  opacity: 0.48;
+}
+
+.draft-row input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--blue-main);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.draft-thumb {
+  width: 32px;
+  height: 38px;
+  border-radius: 6px;
+  object-fit: cover;
+  object-position: center 18%;
+  background: #141a26;
+  flex-shrink: 0;
+}
+
+.draft-row-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-deep);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.draft-mini-avs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.draft-mini-av {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  object-fit: cover;
+  object-position: center 18%;
+  border: 1px solid rgba(19, 28, 43, 0.12);
+}
+
+.draft-num-wrap {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.draft-power-input {
+  width: 48px;
+  height: 28px;
+  padding: 0 5px;
+  border-radius: 6px;
+  border: 1px solid var(--tile-border);
+  background: #fff;
+  color: var(--ink-deep);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+  -moz-appearance: textfield;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.draft-power-input::-webkit-outer-spin-button,
+.draft-power-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.draft-power-input:focus {
+  border-color: var(--blue-main);
+  box-shadow: 0 0 0 2.5px rgba(45, 123, 194, 0.14);
+}
+
+.draft-power-input.custom {
+  border-color: var(--prism-violet);
+  color: #5b21b6;
+  background: rgba(139, 108, 232, 0.06);
+}
+
+.draft-clr-btn {
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 5px;
+  background: rgba(19, 28, 43, 0.06);
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.draft-clr-btn:hover {
+  background: rgba(198, 48, 78, 0.14);
+  color: var(--red-deep);
+}
+
+/* ==============================================================
+   VS ARENA DRAW ANIMATION (Optical Reel + Frosted Sweep + Lock)
+   ============================================================== */
+#tab-vs .vs-wing {
+  position: relative;
+  overflow: hidden;
+}
+
+#tab-vs .vs-wing.draft-rolling .vs-roster-grid {
+  transition: none;
+  will-change: transform, filter;
+}
+
+#tab-vs .vs-wing.draft-rolling.blur-fast .vs-roster-grid {
+  filter: url(#mv-draft-vblur-fast);
+  opacity: 0.84;
+}
+
+#tab-vs .vs-wing.draft-rolling.blur-mid .vs-roster-grid {
+  filter: url(#mv-draft-vblur-mid);
+  opacity: 0.92;
+}
+
+#tab-vs .vs-wing::after {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  z-index: 12;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(112deg, transparent 40%, rgba(87, 199, 245, 0.24) 47%, rgba(255, 255, 255, 0.90) 50%, rgba(149, 118, 239, 0.22) 53%, transparent 60%);
+  mix-blend-mode: screen;
+}
+
+#tab-vs .vs-wing.enemy::after {
+  background: linear-gradient(112deg, transparent 40%, rgba(240, 96, 126, 0.24) 47%, rgba(255, 255, 255, 0.90) 50%, rgba(149, 118, 239, 0.22) 53%, transparent 60%);
+}
+
+#tab-vs .vs-wing.draft-locked::after {
+  animation: mvDraftSweep 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+#tab-vs .vs-wing.ally.draft-locked {
+  animation: mvDraftLockBlue 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#tab-vs .vs-wing.enemy.draft-locked {
+  animation: mvDraftLockRed 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#tab-vs .vs-wing.draft-locked .vs-unit-card {
+  animation: mvDraftCardPop 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+#tab-vs .vs-emblem.draft-overdrive {
+  animation: mvDraftEmblemPulse 0.45s ease-in-out infinite alternate;
+}
+
+@keyframes mvDraftSweep {
+  0% { transform: translateX(-72%); opacity: 1; }
+  85% { opacity: 0.92; }
+  100% { transform: translateX(78%); opacity: 0; }
+}
+
+@keyframes mvDraftLockBlue {
+  0% { box-shadow: 0 0 0 2.5px rgba(92, 195, 246, 0.92), 0 18px 46px rgba(45, 123, 194, 0.34); }
+  100% { box-shadow: var(--shadow-soft); }
+}
+
+@keyframes mvDraftLockRed {
+  0% { box-shadow: 0 0 0 2.5px rgba(240, 96, 126, 0.92), 0 18px 46px rgba(198, 48, 78, 0.32); }
+  100% { box-shadow: var(--shadow-soft); }
+}
+
+@keyframes mvDraftCardPop {
+  0% { opacity: 0.55; transform: translateY(10px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes mvDraftEmblemPulse {
+  0% { transform: scale(1); filter: drop-shadow(0 6px 14px rgba(45, 123, 194, 0.24)); }
+  100% { transform: scale(1.09); filter: drop-shadow(0 0 20px rgba(139, 108, 232, 0.55)); }
+}
+
+@media (max-width: 1120px) {
+  .draft-layout {
+    grid-template-columns: 1fr;
+  }
+}
