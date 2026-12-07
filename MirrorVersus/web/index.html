@@ -48,39 +48,41 @@ html, body {
   min-height: 100vh;
   font-family: var(--font-sans);
   color: var(--ink-deep);
+  background: #eaf1fb;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Atmosphere (GPU-composited fixed layer; avoids background-attachment: fixed full-page scroll repaints) */
+.bg-atmosphere {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+  contain: strict; transform: translateZ(0);
   background:
     radial-gradient(ellipse 68% 64% at 16% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(224, 241, 254, 0.72) 48%, transparent 100%),
     radial-gradient(ellipse 60% 58% at 86% 14%, rgba(225, 232, 255, 0.86) 0%, transparent 72%),
     radial-gradient(ellipse 56% 56% at 80% 88%, rgba(249, 224, 238, 0.56) 0%, transparent 72%),
     linear-gradient(135deg, #f8fafe 0%, #e6effa 48%, #edeef9 100%);
-  background-attachment: fixed;
-  overflow-x: hidden;
-  -webkit-font-smoothing: antialiased;
 }
-
-/* Atmosphere */
-.bg-atmosphere { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
 .bg-beams {
   position: absolute; inset: -120px;
   background:
-    linear-gradient(118deg, transparent 14%, rgba(255,255,255,0.65) 22%, rgba(92,195,246,0.12) 26%, transparent 34%),
-    linear-gradient(118deg, transparent 48%, rgba(255,255,255,0.52) 55%, rgba(149,118,239,0.10) 59%, transparent 67%),
-    linear-gradient(118deg, transparent 74%, rgba(255,255,255,0.45) 80%, rgba(236,109,155,0.08) 84%, transparent 91%);
-  filter: blur(28px);
+    linear-gradient(118deg, transparent 9%, rgba(255,255,255,0.20) 15%, rgba(255,255,255,0.52) 22%, rgba(92,195,246,0.11) 26.5%, rgba(92,195,246,0.03) 31%, transparent 38%),
+    linear-gradient(118deg, transparent 43%, rgba(255,255,255,0.16) 49%, rgba(255,255,255,0.44) 55%, rgba(149,118,239,0.09) 59.5%, rgba(149,118,239,0.02) 64%, transparent 71%),
+    linear-gradient(118deg, transparent 70%, rgba(255,255,255,0.14) 75%, rgba(255,255,255,0.38) 80%, rgba(236,109,155,0.075) 84.5%, transparent 94%);
 }
 .bg-astrolabe {
   position: absolute; top: 50%; left: 50%; width: 1180px; height: 1180px;
-  transform: translate(-50%, -50%); opacity: 0.22;
+  margin-left: -590px; margin-top: -590px; opacity: 0.22;
+  will-change: transform; backface-visibility: hidden;
 }
-.spin-slow { transform-origin: 500px 500px; animation: spinCW 115s linear infinite; }
-.spin-rev  { transform-origin: 500px 500px; animation: spinCCW 86s linear infinite; }
-@keyframes spinCW  { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-@keyframes spinCCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.spin-slow { animation: spinCW 115s linear infinite; }
+.spin-rev  { animation: spinCCW 86s linear infinite; }
+@keyframes spinCW  { from { transform: rotate(0deg) translateZ(0); } to { transform: rotate(360deg) translateZ(0); } }
+@keyframes spinCCW { from { transform: rotate(0deg) translateZ(0); } to { transform: rotate(-360deg) translateZ(0); } }
 
-/* Pause continuous GPU compositing (animated blur + backdrop-filter) while browser is unfocused or game is in battle */
+/* Pause continuous GPU compositing while browser is unfocused or game is in battle */
 body.gpu-saver .spin-slow,
 body.gpu-saver .spin-rev { animation-play-state: paused !important; }
-body.gpu-saver .bg-beams { filter: none !important; opacity: 0.55; }
 body.gpu-saver * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 
 .stage-chrome { position: fixed; inset: 12px; border: 1px solid rgba(45,123,194,0.13); pointer-events: none; z-index: 1; }
@@ -100,7 +102,7 @@ body.gpu-saver * { backdrop-filter: none !important; -webkit-backdrop-filter: no
 .top-header {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 9px 16px; background: var(--glass-strong);
-  backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(12px) saturate(1.1); -webkit-backdrop-filter: blur(12px) saturate(1.1);
   border: 1px solid var(--glass-border); box-shadow: var(--shadow-soft);
   clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
 }
@@ -146,6 +148,11 @@ body.gpu-saver * { backdrop-filter: none !important; -webkit-backdrop-filter: no
   background: rgba(45,123,194,0.12); color: var(--blue-deep); vertical-align: 1px;
 }
 .tab-badge.red { background: rgba(198,48,78,0.12); color: var(--red-deep); }
+.tab-badge.beta {
+  margin-left: 4px; padding: 1px 5px; font-size: 9.5px; letter-spacing: 0.05em;
+  text-transform: uppercase; color: #6747c7; background: rgba(139,108,232,0.13);
+  border: 1px solid rgba(139,108,232,0.28); vertical-align: 1px;
+}
 
 /* Header Right */
 .header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; white-space: nowrap; }
@@ -356,6 +363,7 @@ body.gpu-saver * { backdrop-filter: none !important; -webkit-backdrop-filter: no
 
 .monolith-inner {
   position: relative; width: 100%; height: 100%; overflow: hidden;
+  isolation: isolate; contain: layout style paint;
   background: linear-gradient(160deg, #1b2436, #28334b);
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
 }
@@ -382,7 +390,7 @@ body.gpu-saver * { backdrop-filter: none !important; -webkit-backdrop-filter: no
 }
 .slot-num {
   padding: 2px 8px; font-family: var(--font-mono); font-size: 11px; font-weight: 800; color: #fff;
-  background: rgba(15,23,38,0.82); backdrop-filter: blur(10px);
+  background: rgba(15,23,38,0.88);
   border: 1px solid rgba(255,255,255,0.32);
   clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
   white-space: nowrap; flex-shrink: 0; letter-spacing: 0.03em;
@@ -393,14 +401,14 @@ body.gpu-saver * { backdrop-filter: none !important; -webkit-backdrop-filter: no
   box-shadow: 0 4px 14px rgba(87,199,245,0.38);
 }
 
-.card-hover-tools { display: flex; gap: 3px; opacity: 0; transition: opacity 0.18s ease; flex-shrink: 0; }
+.card-hover-tools { display: flex; gap: 3px; opacity: 0; visibility: hidden; transition: opacity 0.18s ease, visibility 0.18s ease; flex-shrink: 0; }
 .monolith-wrap:hover .card-hover-tools,
-.monolith-wrap.selected .card-hover-tools { opacity: 1; }
+.monolith-wrap.selected .card-hover-tools { opacity: 1; visibility: visible; }
 .mini-icon-btn {
-  width: 22px; height: 22px; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px;
-  background: rgba(15,23,38,0.82); color: #fff; font-size: 11px; font-weight: 700;
+  width: 22px; height: 22px; border: 1px solid rgba(255,255,255,0.22); border-radius: 4px;
+  background: rgba(15,23,38,0.88); color: #fff; font-size: 11px; font-weight: 700;
   cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
-  backdrop-filter: blur(8px); transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s var(--ease-out);
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s var(--ease-out);
 }
 .mini-icon-btn:hover { background: var(--blue-main); border-color: rgba(255,255,255,0.5); transform: scale(1.08); }
 .mini-icon-btn.del:hover { background: var(--red-main); border-color: rgba(255,255,255,0.5); }
@@ -415,9 +423,8 @@ body.gpu-saver * { backdrop-filter: none !important; -webkit-backdrop-filter: no
   align-self: flex-start;
   display: inline-flex; align-items: center; gap: 5px;
   padding: 2.5px 8px 2.5px 7px;
-  background: rgba(13, 20, 34, 0.86);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(13, 20, 34, 0.90);
+  border: 1px solid rgba(255, 255, 255, 0.26);
   border-left: 3px solid var(--prism-cyan);
   clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
   box-shadow: 0 5px 14px rgba(10, 16, 28, 0.34);
@@ -433,8 +440,9 @@ body.gpu-saver * { backdrop-filter: none !important; -webkit-backdrop-filter: no
 
 .monolith-plate {
   padding: 7px 8px 6px;
-  background: rgba(251,253,255,0.93); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  background: linear-gradient(180deg, rgba(255,255,255,0.97) 0%, rgba(246,250,255,0.94) 100%);
   border: 1px solid rgba(255,255,255,0.98);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.98), 0 4px 12px rgba(12,20,34,0.16);
   clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
   display: flex; flex-direction: column; gap: 4px;
 }
@@ -532,7 +540,7 @@ body.gpu-saver * { backdrop-filter: none !important; -webkit-backdrop-filter: no
 /* Add Enemy Card */
 .add-card {
   width: 100%; height: clamp(266px, calc((100vh - 176px) / 2), 348px);
-  border: 2px dashed rgba(45,123,194,0.30); background: rgba(255,255,255,0.52); backdrop-filter: blur(12px);
+  border: 2px dashed rgba(45,123,194,0.30); background: rgba(255,255,255,0.62); backdrop-filter: blur(8px);
   clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   cursor: pointer; color: var(--blue-deep);
@@ -560,7 +568,7 @@ body.gpu-saver * { backdrop-filter: none !important; -webkit-backdrop-filter: no
 .inspector-close-btn:hover { background: var(--red-main); color: #fff; border-color: var(--red-main); }
 
 .glass-panel {
-  background: var(--glass-bg); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  background: var(--glass-bg); backdrop-filter: blur(12px) saturate(1.1); -webkit-backdrop-filter: blur(12px) saturate(1.1);
   border: 1px solid var(--glass-border); box-shadow: var(--shadow-soft);
   padding: 20px 24px;
   clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
@@ -698,7 +706,7 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
 .formation-popover {
   width: 312px;
   background: rgba(250, 252, 255, 0.96);
-  backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   border: 1.5px solid rgba(45, 123, 194, 0.28);
   border-radius: 14px;
   box-shadow:
@@ -746,7 +754,7 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
   border: 1.5px solid rgba(45, 123, 194, 0.28);
   border-radius: 11px;
   background: rgba(250, 252, 255, 0.95);
-  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   color: var(--ink-deep);
   font-family: var(--font-sans);
   font-size: 13px;
@@ -849,7 +857,7 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
    ========================================================== */
 .rules-hero {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 15px 24px; background: var(--glass-strong); backdrop-filter: blur(20px);
+  padding: 15px 24px; background: var(--glass-strong); backdrop-filter: blur(12px) saturate(1.1);
   border: 1px solid var(--glass-border); box-shadow: var(--shadow-soft);
   clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
 }
@@ -950,6 +958,7 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
   position: relative;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 10px 13px; border-radius: 8px; background: var(--tile-bg); border: 1px solid var(--tile-border);
+  content-visibility: auto; contain-intrinsic-size: auto 56px;
   transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, opacity 0.16s ease;
 }
 .preset-item:hover {
@@ -1023,7 +1032,7 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
 .rule-help-modal {
   position: fixed; top: 50%; left: 50%; transform: translate(-50%, -46%) scale(0.96);
   width: min(560px, calc(100vw - 28px)); max-height: calc(100vh - 48px);
-  background: rgba(248,251,255,0.97); backdrop-filter: blur(26px);
+  background: rgba(248,251,255,0.97); backdrop-filter: blur(12px);
   border: 1px solid #fff; border-radius: 12px;
   box-shadow: 0 22px 60px rgba(19,28,43,0.26);
   z-index: 60; opacity: 0; visibility: hidden; pointer-events: none;
@@ -1063,13 +1072,14 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
 
 .picker-drawer {
   position: fixed; top: 14px; right: 14px; bottom: 14px; width: min(780px, calc(100vw - 28px));
-  background: rgba(247,250,255,0.96); backdrop-filter: blur(26px); border: 1px solid #fff;
+  background: rgba(247,250,255,0.96); backdrop-filter: blur(14px); border: 1px solid #fff;
   box-shadow: -16px 0 48px rgba(19,28,43,0.22);
   clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%, 0 18px);
-  z-index: 50; transform: translateX(106%); transition: transform 0.28s var(--ease-out);
+  z-index: 50; transform: translateX(106%); visibility: hidden; pointer-events: none;
+  transition: transform 0.28s var(--ease-out), visibility 0.28s ease;
   display: flex; flex-direction: column; padding: 20px 22px; gap: 12px;
 }
-.picker-drawer.open { transform: translateX(0); }
+.picker-drawer.open { transform: translateX(0); visibility: visible; pointer-events: auto; }
 
 .sinner-filter-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .filter-pill {
@@ -1087,6 +1097,7 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
 .pick-card {
   display: flex; flex-direction: column; background: #fff; border: 1px solid rgba(45,123,194,0.16);
   border-radius: 9px; overflow: hidden; cursor: pointer;
+  content-visibility: auto; contain-intrinsic-size: 165px 274px;
   transition: transform 0.18s var(--ease-out), box-shadow 0.18s ease, border-color 0.18s ease;
 }
 .pick-card:hover { transform: translateY(-3px); border-color: var(--blue-main); box-shadow: 0 10px 24px rgba(29,90,150,0.16); }
@@ -1108,7 +1119,7 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
 .modal-card {
   position: fixed; top: 50%; left: 50%; transform: translate(-50%, -46%) scale(0.95);
   width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 64px);
-  background: rgba(248,251,255,0.97); backdrop-filter: blur(26px); border: 1px solid #fff;
+  background: rgba(248,251,255,0.97); backdrop-filter: blur(14px); border: 1px solid #fff;
   box-shadow: 0 28px 72px rgba(19,28,43,0.28);
   clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
   z-index: 60; padding: 20px 24px; display: flex; flex-direction: column; gap: 12px;
@@ -1155,7 +1166,7 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
   position: relative;
   display: flex; flex-direction: column; gap: 14px;
   padding: 20px 22px;
-  background: var(--glass-bg); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  background: var(--glass-bg); backdrop-filter: blur(12px) saturate(1.1); -webkit-backdrop-filter: blur(12px) saturate(1.1);
   border: 1.5px solid var(--glass-border); box-shadow: var(--shadow-soft);
   clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
   transition: border-color 0.2s ease, box-shadow 0.22s ease, transform 0.2s var(--ease-out);
@@ -1317,7 +1328,7 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
 .vs-center {
   display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 14px;
   padding: 18px 16px;
-  background: var(--glass-strong); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  background: var(--glass-strong); backdrop-filter: blur(12px) saturate(1.1); -webkit-backdrop-filter: blur(12px) saturate(1.1);
   border: 1.5px solid var(--glass-border); box-shadow: var(--shadow-soft);
   clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
 }
@@ -1462,19 +1473,22 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
   .formation-popover { width: calc(100vw - 32px); }
 }
 </style>
-<link rel="stylesheet" href="/assets/draft/draft.css?v=6" />
+<link rel="stylesheet" href="/assets/draft/draft.css?v=7" />
+<link rel="stylesheet" href="/assets/egogift/egogift.css?v=2" />
 </head>
 <body>
 
 <div class="bg-atmosphere">
   <div class="bg-beams"></div>
-  <svg class="bg-astrolabe" viewBox="0 0 1000 1000" fill="none">
-    <g class="spin-slow" stroke="rgba(45,123,194,0.34)" stroke-width="1">
+  <svg class="bg-astrolabe spin-slow" viewBox="0 0 1000 1000" fill="none" aria-hidden="true">
+    <g stroke="rgba(45,123,194,0.34)" stroke-width="1">
       <circle cx="500" cy="500" r="440" stroke-dasharray="6 14" />
       <circle cx="500" cy="500" r="350" />
       <polygon points="500,60 940,500 500,940 60,500" stroke="rgba(139,108,232,0.28)" />
     </g>
-    <g class="spin-rev" stroke="rgba(139,108,232,0.26)" stroke-width="1">
+  </svg>
+  <svg class="bg-astrolabe spin-rev" viewBox="0 0 1000 1000" fill="none" aria-hidden="true">
+    <g stroke="rgba(139,108,232,0.26)" stroke-width="1">
       <circle cx="500" cy="500" r="250" stroke-dasharray="3 10" />
       <rect x="260" y="260" width="480" height="480" transform="rotate(45 500 500)" />
     </g>
@@ -1508,6 +1522,9 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
       </button>
       <button class="nav-tab" data-tab="rules" onclick="switchTab('rules')">
         战斗规则 <span class="tab-badge" id="rulesStateBadge">开</span>
+      </button>
+      <button class="nav-tab" data-tab="egogift" onclick="switchTab('egogift')">
+        EGO饰品 <span class="tab-badge beta">BETA</span><span class="tab-badge" id="egogiftCountBadge">0</span>
       </button>
       <button class="nav-tab" data-tab="scene" onclick="switchTab('scene')">
         场景与预设
@@ -1941,6 +1958,9 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
 
   <!-- ================= TAB 4: DRAFT SETTINGS ================= -->
   <section class="view-pane" id="tab-draft"></section>
+
+  <!-- ================= TAB 5: E.G.O GIFTS ================= -->
+  <section class="view-pane" id="tab-egogift"></section>
 </div>
 
 <div class="drawer-backdrop" id="backdrop" onclick="closeOverlays()"></div>
@@ -1954,7 +1974,7 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
     </div>
     <button class="btn btn-ghost" onclick="closeOverlays()">关闭</button>
   </div>
-  <input type="text" class="text-input" id="pickerSearch" placeholder="搜索人格 / 罪人 / ID..." oninput="renderPickerGrid()" />
+  <input type="text" class="text-input" id="pickerSearch" placeholder="搜索人格 / 罪人 / ID..." oninput="schedulePickerGridRender()" />
   <div class="sinner-filter-row" id="sinnerFilterRow"></div>
   <div class="picker-grid" id="pickerGrid"></div>
 </aside>
@@ -2344,14 +2364,27 @@ function switchTab(tab) {
     renderRosterGallery();
     renderUnitInspector();
     renderFormationPreview();
+    dirtyTabs.roster = false;
   } else if (tab === 'vs') {
     renderVsArena();
-  } else if (tab === 'scene' && state.config?.scene?.mapStageLabel) {
-    lastPreviewLabel = '';
-    scheduleStagePreview(state.config.scene.mapStageLabel, true);
-    updatePresetSaveSourceUi();
+    dirtyTabs.vs = false;
+  } else if (tab === 'rules') {
+    if (dirtyTabs.rules) { renderRulesForm(); dirtyTabs.rules = false; }
+  } else if (tab === 'scene') {
+    if (dirtyTabs.scene) { renderSceneForm(); renderPresetList(); dirtyTabs.scene = false; }
+    if (state.config?.scene?.mapStageLabel) {
+      lastPreviewLabel = '';
+      scheduleStagePreview(state.config.scene.mapStageLabel, true);
+      updatePresetSaveSourceUi();
+    }
   } else if (tab === 'draft') {
     if (typeof window.__mvDraftOnTabShow === 'function') window.__mvDraftOnTabShow();
+  } else if (tab === 'egogift') {
+    if (dirtyTabs.egogift && typeof window.__mvEgoGiftRender === 'function') {
+      window.__mvEgoGiftRender();
+      dirtyTabs.egogift = false;
+    }
+    if (typeof window.__mvEgoGiftOnTabShow === 'function') window.__mvEgoGiftOnTabShow();
   }
   if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
 }
@@ -2392,6 +2425,10 @@ function swapBothSides() {
   const tmpPreset = getActivePresetName('ally');
   setActivePresetName('ally', getActivePresetName('enemy'));
   setActivePresetName('enemy', tmpPreset);
+
+  const tmpGifts = Array.isArray(state.config.allyEgoGifts) ? state.config.allyEgoGifts : [];
+  state.config.allyEgoGifts = Array.isArray(state.config.enemyEgoGifts) ? state.config.enemyEgoGifts : [];
+  state.config.enemyEgoGifts = tmpGifts;
 
   state.selectedIndex = -1;
   markDirty(true);
@@ -2766,6 +2803,8 @@ function updateLoadingRibbon() {
   document.getElementById('loadingBar').style.width = pct + '%';
 }
 
+const dirtyTabs = { vs: true, roster: true, rules: true, scene: true, egogift: true };
+
 function renderAll() {
   if (!state.config || !state.rules) return;
   if (!Array.isArray(state.config.allies)) state.config.allies = [];
@@ -2774,13 +2813,33 @@ function renderAll() {
   if (allyBadge) allyBadge.textContent = state.config.allies.length;
   document.getElementById('rosterCountBadge').textContent = state.config.enemies.length;
   document.getElementById('rulesStateBadge').textContent = state.rules.enabled ? '开' : '关';
-  renderVsArena();
-  renderRosterGallery();
-  renderUnitInspector();
-  renderFormationPreview();
-  renderRulesForm();
-  renderSceneForm();
-  renderPresetList();
+
+  dirtyTabs.vs = true;
+  dirtyTabs.roster = true;
+  dirtyTabs.rules = true;
+  dirtyTabs.scene = true;
+  dirtyTabs.egogift = true;
+
+  const cur = state.currentTab || 'vs';
+  if (cur === 'vs') {
+    renderVsArena();
+    dirtyTabs.vs = false;
+  } else if (cur === 'ally' || cur === 'enemy') {
+    renderRosterGallery();
+    renderUnitInspector();
+    renderFormationPreview();
+    dirtyTabs.roster = false;
+  } else if (cur === 'rules') {
+    renderRulesForm();
+    dirtyTabs.rules = false;
+  } else if (cur === 'scene') {
+    renderSceneForm();
+    renderPresetList();
+    dirtyTabs.scene = false;
+  }
+  if (typeof window.__mvEgoGiftRender === 'function') window.__mvEgoGiftRender();
+  if (cur === 'egogift') dirtyTabs.egogift = false;
+  if (isDualFormationModalOpen()) renderDualFormationModal();
 }
 
 function getIdentityMeta(id) {
@@ -3691,6 +3750,12 @@ function openPicker(mode) {
   setTimeout(() => document.getElementById('pickerSearch').focus(), 200);
 }
 
+let pickerSearchTimer = null;
+function schedulePickerGridRender() {
+  clearTimeout(pickerSearchTimer);
+  pickerSearchTimer = setTimeout(renderPickerGrid, 110);
+}
+
 function renderPickerGrid() {
   const grid = document.getElementById('pickerGrid');
   if (!state.catalogStatus.ready && state.identities.length === 0) {
@@ -4477,6 +4542,7 @@ window.addEventListener('keydown', e => {
 
 init();
 </script>
-<script src="/assets/draft/draft.js?v=13" defer></script>
+<script src="/assets/draft/draft.js?v=15" defer></script>
+<script src="/assets/egogift/egogift.js?v=5" defer></script>
 </body>
 </html>

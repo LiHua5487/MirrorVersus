@@ -53,6 +53,8 @@
   border-radius: 9px;
   background: var(--tile-bg);
   border: 1px solid var(--tile-border);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 54px;
   transition: opacity 0.14s ease, border-color 0.14s ease;
 }
 

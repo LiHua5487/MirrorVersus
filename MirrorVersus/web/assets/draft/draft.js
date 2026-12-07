@@ -447,7 +447,25 @@
     let t0 = null;
     let lastIdx = -1;
 
-    function applyStep(step) {
+    function patchVsGridInPlace(units) {
+      if (!grid || !units || !units.length) return false;
+      const cards = grid.querySelectorAll('.vs-unit-card');
+      if (cards.length !== units.length) return false;
+      grid.classList.toggle('dense', units.length > 6);
+      for (let i = 0; i < units.length; i++) {
+        const u = units[i];
+        const card = cards[i];
+        const meta = typeof getIdentityMeta === 'function' ? getIdentityMeta(u.personalityId) : { title: '#' + u.personalityId };
+        const img = card.querySelector('img');
+        const nextSrc = typeof artUrl === 'function' ? artUrl(u.personalityId, 'card') : `/api/art/personality/${u.personalityId}?mode=card`;
+        if (img && img.getAttribute('src') !== nextSrc) img.src = nextSrc;
+        const nameEl = card.querySelector('.vs-unit-name');
+        if (nameEl) nameEl.textContent = meta.title || '';
+      }
+      return true;
+    }
+
+    function applyStep(step, isFinal) {
       if (side === 'ally') {
         state.config.allies = step.units;
         state.config.allyMaxActive = step.maxActive;
@@ -456,6 +474,7 @@
         state.config.enemyMaxActive = step.maxActive;
       }
       setActivePresetName(side, step.preset);
+      if (!isFinal && patchVsGridInPlace(step.units)) return;
       renderVsSideGrid(side);
     }
 
@@ -469,17 +488,17 @@
         const frac = pos - Math.floor(pos);
         if (idx !== lastIdx) {
           lastIdx = idx;
-          applyStep(steps[idx]);
+          applyStep(steps[idx], false);
           playTick();
         }
         if (grid) {
           const offsetPx = ((0.5 - frac) * 24).toFixed(1);
-          grid.style.transform = `translateY(${offsetPx}px)`;
+          grid.style.transform = `translate3d(0, ${offsetPx}px, 0)`;
         }
         requestAnimationFrame(frame);
       } else {
         if (grid) grid.style.transform = '';
-        applyStep(steps[totalSteps]);
+        applyStep(steps[totalSteps], true);
         if (wing) {
           wing.classList.remove('draft-rolling', 'blur-fast', 'blur-mid');
           void wing.offsetWidth;
@@ -508,7 +527,7 @@
     if (drawBtn) drawBtn.disabled = true;
 
     const blueDurMs = 1350;
-    const redDurMs = 2850;
+    const redDurMs = 2150;
     const allySteps = buildPreviewSteps('ally', Math.round(blueDurMs / 95), res.allyUnits, res.allyPreset, res.allyMaxActive);
     const enemySteps = buildPreviewSteps('enemy', Math.round(redDurMs / 95), res.enemyUnits, res.enemyPreset, res.enemyMaxActive);
 
@@ -651,7 +670,7 @@
         const hasOv = hasPresetOverride(name);
         const valStr = hasOv ? String(draft.settings.presetWeights[name]) : '';
         const avs = (entry?.rawUnits || []).slice(0, 5).map(u =>
-          `<img class="draft-mini-av" src="/api/art/personality/${u.personalityId}?mode=card" alt="" onerror="handleArtError(this,${u.personalityId})" />`
+          `<img class="draft-mini-av" src="/api/art/personality/${u.personalityId}?mode=info" loading="lazy" decoding="async" alt="" onerror="handleArtError(this,${u.personalityId})" />`
         ).join('');
         return `
           <div class="draft-row${inc ? '' : ' excluded'}">
@@ -692,7 +711,7 @@
           const valStr = hasOv ? String(draft.settings.identityWeights[String(m.id)]) : '';
           return `
             <div class="draft-row">
-              <img class="draft-thumb" src="/api/art/personality/${m.id}?mode=card" loading="lazy" alt="" onerror="handleArtError(this,${m.id})" />
+              <img class="draft-thumb" src="/api/art/personality/${m.id}?mode=info" loading="lazy" decoding="async" alt="" onerror="handleArtError(this,${m.id})" />
               <div class="draft-row-name" title="${escH(m.display)}">${escH(m.title)}</div>
               <div class="draft-num-wrap">
                 <input type="text" inputmode="decimal"
@@ -798,32 +817,63 @@
       if (t.dataset.pchk) {
         draft.settings.presetPool[t.dataset.pchk] = t.checked;
         persistSettings();
-        renderRightContent();
+        const row = t.closest('.draft-row');
+        if (row) row.classList.toggle('excluded', !t.checked);
         return;
       }
       if (t.dataset.pw) {
         const name = t.dataset.pw;
         const v = String(t.value ?? '').trim();
+        let hasOv = false;
         if (v === '') delete draft.settings.presetWeights[name];
-        else if (Number.isFinite(Number(v)) && Number(v) >= 0) draft.settings.presetWeights[name] = Math.round(Number(v) * 10) / 10;
+        else if (Number.isFinite(Number(v)) && Number(v) >= 0) {
+          draft.settings.presetWeights[name] = Math.round(Number(v) * 10) / 10;
+          t.value = String(draft.settings.presetWeights[name]);
+          hasOv = true;
+        }
         persistSettings();
-        renderRightContent();
+        t.classList.toggle('custom', hasOv);
+        const wrap = t.closest('.draft-num-wrap');
+        if (wrap) {
+          let clr = wrap.querySelector('.draft-clr-btn');
+          if (hasOv && !clr) {
+            clr = document.createElement('button');
+            clr.type = 'button'; clr.className = 'draft-clr-btn'; clr.dataset.pclr = name; clr.title = '恢复默认'; clr.textContent = '×';
+            wrap.appendChild(clr);
+          } else if (!hasOv && clr) clr.remove();
+        }
         return;
       }
       if (t.dataset.idw) {
         const id = t.dataset.idw;
         const v = String(t.value ?? '').trim();
+        let hasOv = false;
         if (v === '') delete draft.settings.identityWeights[id];
-        else if (Number.isFinite(Number(v)) && Number(v) >= 0) draft.settings.identityWeights[id] = Math.round(Number(v) * 10) / 10;
+        else if (Number.isFinite(Number(v)) && Number(v) >= 0) {
+          draft.settings.identityWeights[id] = Math.round(Number(v) * 10) / 10;
+          t.value = String(draft.settings.identityWeights[id]);
+          hasOv = true;
+        }
         persistSettings();
-        renderRightContent();
+        t.classList.toggle('custom', hasOv);
+        const wrap = t.closest('.draft-num-wrap');
+        if (wrap) {
+          let clr = wrap.querySelector('.draft-clr-btn');
+          if (hasOv && !clr) {
+            clr = document.createElement('button');
+            clr.type = 'button'; clr.className = 'draft-clr-btn'; clr.dataset.idclr = id; clr.title = '恢复默认'; clr.textContent = '×';
+            wrap.appendChild(clr);
+          } else if (!hasOv && clr) clr.remove();
+        }
       }
     });
 
+    let draftSearchTimer = null;
     pane.addEventListener('input', (e) => {
       if (e.target.id === 'draftSearchInput') {
         draft.searchQuery = e.target.value;
-        renderRightContent();
+        clearTimeout(draftSearchTimer);
+        draftSearchTimer = setTimeout(renderRightContent, 110);
       }
     });
   }
