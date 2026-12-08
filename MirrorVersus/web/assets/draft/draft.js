@@ -18,6 +18,8 @@
     pool: 'all_sinners',          // 'all_sinners' | 'presets'
     mode: 'custom',               // 'custom' (战力匹配) | 'random' (完全随机)
     tolerance: 1,
+    minPower: null,               // 双方单队最低总战力（null = 不限）
+    maxPower: null,               // 双方单队最高总战力（null = 不限）
     minCount: 5,
     maxCount: 7,
     equalCount: false,
@@ -95,11 +97,37 @@
   }
 
   /* ---- Settings & Power Helpers ---- */
+  function parseOptPower(v) {
+    if (v === null || v === undefined) return null;
+    const s = String(v).trim();
+    if (s === '') return null;
+    const n = Number(s);
+    if (!Number.isFinite(n) || n < 0) return null;
+    return Math.round(Math.min(999, n) * 10) / 10;
+  }
+
+  function hasPowerRange() {
+    return draft.settings.minPower !== null || draft.settings.maxPower !== null;
+  }
+
+  function powerRangeDist(p) {
+    const lo = draft.settings.minPower;
+    const hi = draft.settings.maxPower;
+    if (lo !== null && p < lo - 1e-6) return lo - p;
+    if (hi !== null && p > hi + 1e-6) return p - hi;
+    return 0;
+  }
+
   function mergeSettings(raw) {
     const s = Object.assign({}, DEFAULT_SETTINGS, raw || {});
     s.pool = s.pool === 'presets' ? 'presets' : 'all_sinners';
     s.mode = s.mode === 'random' ? 'random' : 'custom';
     s.tolerance = clampN(s.tolerance, 0, 100, 1);
+    s.minPower = parseOptPower(s.minPower);
+    s.maxPower = parseOptPower(s.maxPower);
+    if (s.minPower !== null && s.maxPower !== null && s.maxPower < s.minPower) {
+      s.maxPower = s.minPower;
+    }
     s.minCount = Math.round(clampN(s.minCount, 1, 12, 5));
     s.maxCount = Math.round(clampN(s.maxCount, s.minCount, 12, Math.max(s.minCount, 7)));
     s.equalCount = !!s.equalCount;
@@ -287,9 +315,16 @@
   }
 
   function drawPresetPair() {
-    const eligible = getEligiblePresets();
-    if (eligible.length < 2) {
+    const allEligible = getEligiblePresets();
+    if (allEligible.length < 2) {
       showToast('预设池至少需要勾选 2 支编队', true);
+      return null;
+    }
+    const eligible = hasPowerRange()
+      ? allEligible.filter(e => powerRangeDist(getPresetPower(e.name)) <= 1e-6)
+      : allEligible;
+    if (eligible.length < 2) {
+      showToast('符合战力范围的预设不足 2 支', true);
       return null;
     }
     const prevB = state.activePresetBySide?.ally || '';
@@ -319,11 +354,22 @@
     const fresh = pool.filter(p => !(p.a.name === prevB && p.b.name === prevR));
     const finalPool = fresh.length ? fresh : pool;
     const pick = finalPool[Math.floor(Math.random() * finalPool.length)];
+    const extractPresetGifts = (rawCfg) => {
+      const src = (Array.isArray(rawCfg?.enemyEgoGifts) && rawCfg.enemyEgoGifts.length)
+        ? rawCfg.enemyEgoGifts
+        : (Array.isArray(rawCfg?.allyEgoGifts) ? rawCfg.allyEgoGifts : []);
+      return src
+        .filter(g => g && Number(g.giftId) > 0)
+        .map(g => ({ giftId: Number(g.giftId), upgradeLevel: Math.max(0, Math.min(2, Number(g.upgradeLevel) || 0)) }));
+    };
+
     return {
       allyUnits: pick.a.rawUnits.map(toAllyUnit),
       enemyUnits: pick.b.rawUnits.map(toEnemyUnit),
       allyMaxActive: typeof pick.a.rawConfig?.enemyMaxActive === 'number' ? pick.a.rawConfig.enemyMaxActive : 0,
       enemyMaxActive: typeof pick.b.rawConfig?.enemyMaxActive === 'number' ? pick.b.rawConfig.enemyMaxActive : 0,
+      allyGifts: extractPresetGifts(pick.a.rawConfig),
+      enemyGifts: extractPresetGifts(pick.b.rawConfig),
       allyPreset: pick.a.name,
       enemyPreset: pick.b.name,
       allyPower: pick.pA,
@@ -342,28 +388,49 @@
     const lo = Math.min(draft.settings.minCount, maxAvail);
     const hi = Math.min(Math.max(lo, draft.settings.maxCount), maxAvail);
 
+    const useTol = draft.settings.mode === 'custom';
+    const tol = draft.settings.tolerance;
+    const useRange = hasPowerRange();
+
+    const evalPair = (bM, rM) => {
+      const pB = bM.reduce((a, m) => a + getIdPower(m.id), 0);
+      const pR = rM.reduce((a, m) => a + getIdPower(m.id), 0);
+      const diff = Math.abs(pB - pR);
+      const rangeErr = useRange ? (powerRangeDist(pB) + powerRangeDist(pR)) : 0;
+      const diffErr = useTol ? Math.max(0, diff - tol) : 0;
+      return { bM, rM, pB, pR, diff, rangeErr, diffErr };
+    };
+
+    const isBetter = (a, b) => {
+      if (!b) return true;
+      if (a.rangeErr < b.rangeErr - 1e-6) return true;
+      if (a.rangeErr > b.rangeErr + 1e-6) return false;
+      if (!useTol) return false;
+      if (a.diffErr < b.diffErr - 1e-6) return true;
+      if (a.diffErr > b.diffErr + 1e-6) return false;
+      return a.diff < b.diff - 1e-6;
+    };
+
     const samplePair = () => {
       const nB = randInt(lo, hi);
       const nR = draft.settings.equalCount ? nB : randInt(lo, hi);
       const bM = sampleSide(nB, allList, buckets, null);
       const avoid = new Set(bM.map(m => m.id));
       const rM = sampleSide(nR, allList, buckets, avoid);
-      const pB = bM.reduce((a, m) => a + getIdPower(m.id), 0);
-      const pR = rM.reduce((a, m) => a + getIdPower(m.id), 0);
-      return { bM, rM, pB, pR, diff: Math.abs(pB - pR) };
+      return evalPair(bM, rM);
     };
 
     let chosen;
-    if (draft.settings.mode === 'random') {
+    if (!useTol && !useRange) {
       chosen = samplePair();
     } else {
-      const tol = draft.settings.tolerance;
       const valid = [];
       let best = null;
-      for (let i = 0; i < 140; i++) {
+      const maxSamples = useRange ? 260 : 140;
+      for (let i = 0; i < maxSamples; i++) {
         const cand = samplePair();
-        if (!best || cand.diff < best.diff) best = cand;
-        if (cand.diff <= tol + 1e-6) {
+        if (isBetter(cand, best)) best = cand;
+        if (cand.rangeErr <= 1e-6 && cand.diffErr <= 1e-6) {
           valid.push(cand);
           if (valid.length >= 24) break;
         }
@@ -372,24 +439,53 @@
         chosen = valid[Math.floor(Math.random() * valid.length)];
       } else {
         chosen = best;
-        for (let step = 0; step < 30 && chosen.diff > tol + 1e-6; step++) {
-          const heavyBlue = chosen.pB > chosen.pR;
-          const side = Math.random() < 0.5 ? (heavyBlue ? chosen.bM : chosen.rM) : (heavyBlue ? chosen.rM : chosen.bM);
+        for (let step = 0; step < 80 && (chosen.rangeErr > 1e-6 || chosen.diffErr > 1e-6); step++) {
+          const bDist = useRange ? powerRangeDist(chosen.pB) : 0;
+          const rDist = useRange ? powerRangeDist(chosen.pR) : 0;
+          let isBlue;
+          if (bDist > 1e-6 && rDist <= 1e-6) isBlue = true;
+          else if (rDist > 1e-6 && bDist <= 1e-6) isBlue = false;
+          else isBlue = Math.random() < 0.5;
+
+          const side = isBlue ? chosen.bM : chosen.rM;
           const idx = Math.floor(Math.random() * side.length);
           const cur = side[idx];
-          const srcList = draft.settings.allowDuplicateSinners ? allList : (buckets.get(cur.characterId) || []);
-          if (srcList.length <= 1) continue;
-          const alt = srcList[Math.floor(Math.random() * srcList.length)];
-          if (alt.id === cur.id) continue;
-          const delta = getIdPower(alt.id) - getIdPower(cur.id);
-          const nextPB = side === chosen.bM ? chosen.pB + delta : chosen.pB;
-          const nextPR = side === chosen.rM ? chosen.pR + delta : chosen.pR;
-          const nextDiff = Math.abs(nextPB - nextPR);
-          if (nextDiff < chosen.diff) {
-            side[idx] = alt;
-            chosen.pB = nextPB;
-            chosen.pR = nextPR;
-            chosen.diff = nextDiff;
+          const curP = getIdPower(cur.id);
+          const usedSinners = draft.settings.allowDuplicateSinners
+            ? null
+            : new Set(side.map(m => m.characterId));
+          const usedIds = new Set(side.map(m => m.id));
+
+          let bestAlt = null;
+          let bestNext = null;
+          const tries = Math.min(allList.length, 48);
+          for (let t = 0; t < tries; t++) {
+            const alt = tries === allList.length
+              ? allList[t]
+              : allList[Math.floor(Math.random() * allList.length)];
+            if (alt.id === cur.id) continue;
+            if (usedSinners && alt.characterId !== cur.characterId && usedSinners.has(alt.characterId)) continue;
+            if (draft.settings.allowDuplicateSinners && allList.length > side.length && usedIds.has(alt.id)) continue;
+
+            const delta = getIdPower(alt.id) - curP;
+            const nextPB = isBlue ? chosen.pB + delta : chosen.pB;
+            const nextPR = isBlue ? chosen.pR : chosen.pR + delta;
+            const nextDiff = Math.abs(nextPB - nextPR);
+            const nextRangeErr = useRange ? (powerRangeDist(nextPB) + powerRangeDist(nextPR)) : 0;
+            const nextDiffErr = useTol ? Math.max(0, nextDiff - tol) : 0;
+            const nextScore = { pB: nextPB, pR: nextPR, diff: nextDiff, rangeErr: nextRangeErr, diffErr: nextDiffErr };
+            if (isBetter(nextScore, bestNext || chosen)) {
+              bestAlt = alt;
+              bestNext = nextScore;
+            }
+          }
+          if (bestAlt && bestNext) {
+            side[idx] = bestAlt;
+            chosen.pB = bestNext.pB;
+            chosen.pR = bestNext.pR;
+            chosen.diff = bestNext.diff;
+            chosen.rangeErr = bestNext.rangeErr;
+            chosen.diffErr = bestNext.diffErr;
           }
         }
       }
@@ -403,16 +499,21 @@
       allyPreset: '',
       enemyPreset: '',
       allyPower: Math.round(chosen.pB * 10) / 10,
-      enemyPower: Math.round(chosen.pR * 10) / 10
+      enemyPower: Math.round(chosen.pR * 10) / 10,
+      rangeFallback: useRange && chosen.rangeErr > 1e-6
     };
   }
 
   /* ---- Optical Rolling Draw Animation inside Native VS Wings ---- */
-  function buildPreviewSteps(side, count, finalUnits, finalPreset, finalMaxActive) {
+  function buildPreviewSteps(side, count, finalUnits, finalPreset, finalMaxActive, finalGifts) {
     const steps = [];
     const toUnit = side === 'ally' ? toAllyUnit : toEnemyUnit;
     if (draft.settings.pool === 'presets') {
-      const eligible = getEligiblePresets();
+      const allEligible = getEligiblePresets();
+      const ranged = hasPowerRange()
+        ? allEligible.filter(e => powerRangeDist(getPresetPower(e.name)) <= 1e-6)
+        : allEligible;
+      const eligible = ranged.length >= 2 ? ranged : allEligible;
       let prev = '';
       for (let i = 0; i < count - 1; i++) {
         const cands = eligible.filter(e => e.name !== prev && (i < count - 2 || e.name !== finalPreset));
@@ -435,7 +536,7 @@
         steps.push({ units: ms.map(m => toUnit(makeRandomUnit(m.id))), preset: '', maxActive: 0 });
       }
     }
-    steps.push({ units: finalUnits, preset: finalPreset, maxActive: finalMaxActive });
+    steps.push({ units: finalUnits, preset: finalPreset, maxActive: finalMaxActive, gifts: finalGifts });
     return steps;
   }
 
@@ -476,13 +577,18 @@
       if (side === 'ally') {
         state.config.allies = step.units;
         state.config.allyMaxActive = step.maxActive;
+        if (isFinal && Array.isArray(step.gifts)) state.config.allyEgoGifts = step.gifts;
       } else {
         state.config.enemies = step.units;
         state.config.enemyMaxActive = step.maxActive;
+        if (isFinal && Array.isArray(step.gifts)) state.config.enemyEgoGifts = step.gifts;
       }
       setActivePresetName(side, step.preset);
       if (!isFinal && patchVsGridInPlace(step.units)) return;
       renderVsSideGrid(side);
+      if (isFinal && Array.isArray(step.gifts) && typeof window.__mvEgoGiftRender === 'function') {
+        window.__mvEgoGiftRender();
+      }
     }
 
     function frame(now) {
@@ -535,8 +641,8 @@
 
     const blueDurMs = 1350;
     const redDurMs = 2150;
-    const allySteps = buildPreviewSteps('ally', Math.round(blueDurMs / 95), res.allyUnits, res.allyPreset, res.allyMaxActive);
-    const enemySteps = buildPreviewSteps('enemy', Math.round(redDurMs / 95), res.enemyUnits, res.enemyPreset, res.enemyMaxActive);
+    const allySteps = buildPreviewSteps('ally', Math.round(blueDurMs / 95), res.allyUnits, res.allyPreset, res.allyMaxActive, res.allyGifts);
+    const enemySteps = buildPreviewSteps('enemy', Math.round(redDurMs / 95), res.enemyUnits, res.enemyPreset, res.enemyMaxActive, res.enemyGifts);
 
     animateWingRoll('ally', allySteps, blueDurMs, null);
     animateWingRoll('enemy', enemySteps, redDurMs, () => {
@@ -552,8 +658,10 @@
 
       const label = res.allyPreset && res.enemyPreset
         ? `${res.allyPreset} vs ${res.enemyPreset} · 战力 ${fmtP(res.allyPower)} / ${fmtP(res.enemyPower)}`
-        : `已随机抽取 · 战力 ${fmtP(res.allyPower)} / ${fmtP(res.enemyPower)}`;
-      showToast(label);
+        : res.rangeFallback
+          ? `战力范围无法完全满足，已取最接近阵容 · 战力 ${fmtP(res.allyPower)} / ${fmtP(res.enemyPower)}`
+          : `已随机抽取 · 战力 ${fmtP(res.allyPower)} / ${fmtP(res.enemyPower)}`;
+      showToast(label, !!res.rangeFallback);
     });
   }
 
@@ -590,6 +698,15 @@
                 <button type="button" class="step-btn" data-step="tolerance" data-d="-1">−</button>
                 <input type="text" inputmode="decimal" class="step-input" value="${s.tolerance}" data-num="tolerance" />
                 <button type="button" class="step-btn" data-step="tolerance" data-d="1">+</button>
+              </div>
+            </div>
+
+            <div class="setting-tile row-mode">
+              <div class="tile-label" title="限制蓝红双方各自总战力的下限与上限，留空表示不限">战力范围</div>
+              <div class="draft-range-inputs">
+                <input type="text" inputmode="decimal" class="draft-power-input draft-range-input${s.minPower !== null ? ' custom' : ''}" value="${s.minPower !== null ? fmtP(s.minPower) : ''}" placeholder="不限" title="最低战力（留空不限）" data-range="minPower" />
+                <span class="draft-range-sep">–</span>
+                <input type="text" inputmode="decimal" class="draft-power-input draft-range-input${s.maxPower !== null ? ' custom' : ''}" value="${s.maxPower !== null ? fmtP(s.maxPower) : ''}" placeholder="不限" title="最高战力（留空不限）" data-range="maxPower" />
               </div>
             </div>
 
@@ -819,6 +936,17 @@
         draft.settings[t.dataset.chk] = t.checked;
         persistSettings();
         renderRightContent();
+        return;
+      }
+      if (t.dataset.range) {
+        const k = t.dataset.range;
+        draft.settings[k] = parseOptPower(t.value);
+        if (draft.settings.minPower !== null && draft.settings.maxPower !== null && draft.settings.maxPower < draft.settings.minPower) {
+          if (k === 'minPower') draft.settings.maxPower = draft.settings.minPower;
+          else draft.settings.minPower = draft.settings.maxPower;
+        }
+        persistSettings();
+        renderDraftTab();
         return;
       }
       if (t.dataset.num) {

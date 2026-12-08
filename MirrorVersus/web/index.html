@@ -1029,6 +1029,10 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
 .preset-active-tag.enemy {
   background: rgba(198,48,78,0.12); color: var(--red-deep); border-color: rgba(198,48,78,0.28);
 }
+.preset-gift-tag {
+  font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 99px; flex-shrink: 0;
+  background: rgba(139,108,232,0.12); color: #5b21b6; border: 1px solid rgba(139,108,232,0.28);
+}
 .preset-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .preset-actions .btn { padding: 6px 11px; font-size: 12.5px; }
 .btn-update-preset {
@@ -1563,7 +1567,7 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
         战斗规则 <span class="tab-badge" id="rulesStateBadge">开</span>
       </button>
       <button class="nav-tab" data-tab="egogift" onclick="switchTab('egogift')">
-        EGO饰品 <span class="tab-badge beta">BETA</span><span class="tab-badge" id="egogiftCountBadge">0</span>
+        EGO饰品 <span class="tab-badge" id="egogiftCountBadge">0</span>
       </button>
       <button class="nav-tab" data-tab="scene" onclick="switchTab('scene')">
         场景与预设
@@ -1604,6 +1608,8 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
         </div>
 
         <div class="vs-roster-grid" id="vsAllyGrid"></div>
+
+        <div class="vs-wing-gifts" id="vsAllyGifts" style="display:none;"></div>
 
         <div class="vs-wing-footer">
           <button class="vs-edit-btn ally" onclick="switchTab('ally')">配置我方编队 →</button>
@@ -1668,6 +1674,8 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
         </div>
 
         <div class="vs-roster-grid" id="vsEnemyGrid"></div>
+
+        <div class="vs-wing-gifts" id="vsEnemyGifts" style="display:none;"></div>
 
         <div class="vs-wing-footer">
           <button class="vs-edit-btn enemy" onclick="switchTab('enemy')">配置敌方编队 →</button>
@@ -2542,6 +2550,10 @@ function swapBothSides() {
   state.config.allyEgoGifts = Array.isArray(state.config.enemyEgoGifts) ? state.config.enemyEgoGifts : [];
   state.config.enemyEgoGifts = tmpGifts;
 
+  const tmpGiftsOn = state.config.allyEgoGiftsEnabled !== false;
+  state.config.allyEgoGiftsEnabled = state.config.enemyEgoGiftsEnabled !== false;
+  state.config.enemyEgoGiftsEnabled = tmpGiftsOn;
+
   state.selectedIndex = -1;
   markDirty(true);
   renderAll();
@@ -2721,6 +2733,7 @@ function renderVsSideGrid(side) {
            <div style="font-size:13.5px;font-weight:800;color:var(--ink-deep);">点击配置敌方出战编队</div>
            <div style="font-size:12px;">支持 1–12 名罪人人格与后备接力上场</div>
          </div>`;
+    if (typeof window.__mvEgoGiftRenderVsSide === 'function') window.__mvEgoGiftRenderVsSide(side);
     return;
   }
 
@@ -2745,6 +2758,7 @@ function renderVsSideGrid(side) {
         </div>
       </div>`;
   }).join('');
+  if (typeof window.__mvEgoGiftRenderVsSide === 'function') window.__mvEgoGiftRenderVsSide(side);
 }
 
 function renderVsArena() {
@@ -4582,6 +4596,7 @@ function renderPresetList() {
             <span class="preset-name" title="${esc(name)}">${esc(name)}</span>
             ${isAllyActive ? '<span class="preset-active-tag">我方</span>' : ''}
             ${isEnemyActive ? '<span class="preset-active-tag enemy">敌方</span>' : ''}
+            ${(item.egoGiftCount || 0) > 0 ? `<span class="preset-gift-tag" title="包含 ${item.egoGiftCount} 个饰品">饰品 ${item.egoGiftCount}</span>` : ''}
           </div>
           ${avatarsHtml}
         </div>
@@ -4610,12 +4625,20 @@ async function savePreset(explicitName = null, explicitSide = null) {
   const maxActive = srcSide === 'ally'
     ? (state.config.allyMaxActive || 0)
     : (state.config.enemyMaxActive || 0);
+  const rawSideGifts = srcSide === 'ally'
+    ? (Array.isArray(state.config.allyEgoGifts) ? state.config.allyEgoGifts : [])
+    : (Array.isArray(state.config.enemyEgoGifts) ? state.config.enemyEgoGifts : []);
+  const sideGifts = rawSideGifts
+    .filter(g => g && Number(g.giftId) > 0)
+    .map(g => ({ giftId: Number(g.giftId), upgradeLevel: clampInt(g.upgradeLevel || 0, 0, 2) }));
   const presetCfg = {
     displayName: name,
     enemies: roster.map(toEnemyUnit),
     enemyMaxActive: maxActive,
     allies: [],
     allyMaxActive: 0,
+    enemyEgoGifts: sideGifts,
+    allyEgoGifts: [],
     scene: { enemyFormationMode: formationMode }
   };
 
@@ -4648,14 +4671,22 @@ async function loadPresetToSide(name, side = 'enemy') {
     if (!data.ok) return showToast(data.error || '载入失败', true);
     const loaded = data.config || {};
     const srcUnits = (loaded.enemies && loaded.enemies.length) ? loaded.enemies : (loaded.allies || []);
+    const rawPresetGifts = (Array.isArray(loaded.enemyEgoGifts) && loaded.enemyEgoGifts.length)
+      ? loaded.enemyEgoGifts
+      : (Array.isArray(loaded.allyEgoGifts) ? loaded.allyEgoGifts : []);
+    const loadedGifts = rawPresetGifts
+      .filter(g => g && Number(g.giftId) > 0)
+      .map(g => ({ giftId: Number(g.giftId), upgradeLevel: clampInt(g.upgradeLevel || 0, 0, 2) }));
 
     if (side === 'ally') {
       state.config.allies = srcUnits.map(toAllyUnit);
+      state.config.allyEgoGifts = loadedGifts;
       if (typeof loaded.enemyMaxActive === 'number') state.config.allyMaxActive = loaded.enemyMaxActive;
       state.config.scene = state.config.scene || {};
       if (loaded.scene?.enemyFormationMode) state.config.scene.allyFormationMode = loaded.scene.enemyFormationMode;
     } else {
       state.config.enemies = srcUnits.map(toEnemyUnit);
+      state.config.enemyEgoGifts = loadedGifts;
       if (typeof loaded.enemyMaxActive === 'number') state.config.enemyMaxActive = loaded.enemyMaxActive;
       state.config.scene = state.config.scene || {};
       if (loaded.scene?.enemyFormationMode) state.config.scene.enemyFormationMode = loaded.scene.enemyFormationMode;
@@ -4666,6 +4697,7 @@ async function loadPresetToSide(name, side = 'enemy') {
     state.presetSaveSource = side;
     markDirty(true);
     renderAll();
+    if (typeof window.__mvEgoGiftRender === 'function') window.__mvEgoGiftRender();
     showToast(`已将「${name}」载入${side === 'ally' ? '我方（蓝方）' : '敌方（红方）'}`);
   } catch { showToast('载入失败', true); }
 }

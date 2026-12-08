@@ -98,7 +98,24 @@
     if (!cfg) return null;
     if (!Array.isArray(cfg.allyEgoGifts)) cfg.allyEgoGifts = [];
     if (!Array.isArray(cfg.enemyEgoGifts)) cfg.enemyEgoGifts = [];
+    if (typeof cfg.allyEgoGiftsEnabled !== 'boolean') cfg.allyEgoGiftsEnabled = true;
+    if (typeof cfg.enemyEgoGiftsEnabled !== 'boolean') cfg.enemyEgoGiftsEnabled = true;
     return cfg;
+  }
+
+  function isSideGiftsEnabled(side) {
+    const cfg = ensureGiftArrays();
+    if (!cfg) return true;
+    return side === 'enemy' ? cfg.enemyEgoGiftsEnabled !== false : cfg.allyEgoGiftsEnabled !== false;
+  }
+
+  function setSideGiftsEnabled(side, enabled) {
+    const cfg = ensureGiftArrays();
+    if (!cfg) return;
+    if (side === 'enemy') cfg.enemyEgoGiftsEnabled = !!enabled;
+    else cfg.allyEgoGiftsEnabled = !!enabled;
+    notifyDirty();
+    renderAllGiftUi();
   }
 
   function getSideList(side) {
@@ -156,7 +173,8 @@
     const cfg = ensureGiftArrays();
     const badge = document.getElementById('egogiftCountBadge');
     if (!badge || !cfg) return;
-    const total = cfg.allyEgoGifts.length + cfg.enemyEgoGifts.length;
+    const total = (cfg.allyEgoGiftsEnabled !== false ? cfg.allyEgoGifts.length : 0)
+      + (cfg.enemyEgoGiftsEnabled !== false ? cfg.enemyEgoGifts.length : 0);
     badge.textContent = String(total);
   }
 
@@ -256,16 +274,20 @@
     const tmp = cfg.allyEgoGifts;
     cfg.allyEgoGifts = cfg.enemyEgoGifts;
     cfg.enemyEgoGifts = tmp;
+    const tmpOn = cfg.allyEgoGiftsEnabled !== false;
+    cfg.allyEgoGiftsEnabled = cfg.enemyEgoGiftsEnabled !== false;
+    cfg.enemyEgoGiftsEnabled = tmpOn;
     notifyDirty();
     renderAllGiftUi();
     if (typeof showToast === 'function') showToast('已互换蓝方与红方饰品');
   }
 
-  function openDetailModal(giftId) {
+  function openDetailModal(giftId, preferredSide) {
     const g = ui.giftMap.get(giftId);
     if (!g) return;
     ui.modalGiftId = giftId;
-    const eq = findEntry(ui.side, giftId) || findEntry(ui.side === 'ally' ? 'enemy' : 'ally', giftId);
+    const pref = preferredSide === 'enemy' ? 'enemy' : (preferredSide === 'ally' ? 'ally' : ui.side);
+    const eq = findEntry(pref, giftId) || findEntry(pref === 'ally' ? 'enemy' : 'ally', giftId);
     ui.modalLevel = eq ? Math.min(eq.upgradeLevel || 0, g.maxUpgrade || 0) : 0;
     renderModal();
     const bd = document.getElementById('egogiftModalBackdrop');
@@ -326,8 +348,22 @@
     if (enemyCnt) enemyCnt.textContent = String(cfg.enemyEgoGifts.length);
 
     document.querySelectorAll('.egogift-side-tab').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.side === ui.side);
+      const s = btn.dataset.side === 'enemy' ? 'enemy' : 'ally';
+      btn.classList.toggle('active', s === ui.side);
+      btn.classList.toggle('is-off', !isSideGiftsEnabled(s));
     });
+
+    const sideOn = isSideGiftsEnabled(ui.side);
+    const enRow = document.getElementById('egogiftEnableRow');
+    const enLbl = document.getElementById('egogiftEnableLabel');
+    const enChk = document.getElementById('egogiftSideEnabledToggle');
+    if (enRow) {
+      enRow.classList.toggle('enemy', ui.side === 'enemy');
+      enRow.classList.toggle('is-off', !sideOn);
+    }
+    if (enLbl) enLbl.textContent = ui.side === 'enemy' ? '应用红方饰品' : '应用蓝方饰品';
+    if (enChk) enChk.checked = sideOn;
+    listEl.classList.toggle('is-disabled', !sideOn);
 
     const catPanel = document.getElementById('egogiftCatalogPanel');
     if (catPanel) catPanel.classList.toggle('enemy-mode', ui.side === 'enemy');
@@ -537,10 +573,54 @@
     }
   }
 
+  function renderVsSideGifts(side) {
+    const el = document.getElementById(side === 'enemy' ? 'vsEnemyGifts' : 'vsAllyGifts');
+    if (!el) return;
+    const cfg = ensureGiftArrays();
+    const list = cfg ? getSideList(side) : [];
+    const enabled = isSideGiftsEnabled(side);
+    if (!enabled || !list.length) {
+      el.style.display = 'none';
+      el.innerHTML = '';
+      return;
+    }
+
+    const iconsHtml = list.map(entry => {
+      const id = Number(entry.giftId) || 0;
+      const g = ui.giftMap.get(id);
+      const tier = g?.tier || 1;
+      const lv = Math.max(0, Math.min(2, entry.upgradeLevel || 0));
+      const lvInfo = g ? getLevelData(g, Math.min(lv, g.maxUpgrade || 0)) : null;
+      const name = (lvInfo && lvInfo.name) || (g && g.name) || ('饰品 #' + id);
+      const upTag = lv > 0 ? (lv >= 2 ? '++' : '+') : '';
+      const tip = upTag ? (name + ' (' + upTag + ')') : name;
+      const fallbackChar = escapeHtml((name || '?').slice(0, 1));
+      return (
+        '<button type="button" class="vs-gift-item tier-' + tier + '" ' +
+          'onclick="window.__mvEgoGiftOpenDetail(' + id + ',\'' + side + '\')" title="' + escapeHtml(tip) + '">' +
+          '<img src="' + giftArtUrl(id) + '" alt="" loading="lazy" ' +
+            'onerror="window.__mvGiftArtError(this,' + id + ')" />' +
+          '<span class="egogift-icon-fallback" style="display:none;">' + fallbackChar + '</span>' +
+          (upTag ? '<span class="vs-gift-up">' + upTag + '</span>' : '') +
+        '</button>'
+      );
+    }).join('');
+
+    el.style.display = '';
+    el.innerHTML =
+      '<button type="button" class="vs-gift-head ' + side + '" ' +
+        'onclick="window.__mvEgoGiftOpenSide(\'' + side + '\')" title="配置饰品">' +
+        '饰品 <span class="vs-gift-cnt">' + list.length + '</span>' +
+      '</button>' +
+      '<div class="vs-gift-icons">' + iconsHtml + '</div>';
+  }
+
   function renderAllGiftUi() {
     updateNavBadge();
     renderEquippedPanel();
     renderCatalogGrid();
+    renderVsSideGifts('ally');
+    renderVsSideGifts('enemy');
   }
 
   function buildShell() {
@@ -564,6 +644,13 @@
           '<div class="egogift-side-tabs">' +
             '<button type="button" class="egogift-side-tab ally active" data-side="ally">蓝方饰品 <span class="egogift-side-count" id="egogiftAllyCount">0</span></button>' +
             '<button type="button" class="egogift-side-tab enemy" data-side="enemy">红方饰品 <span class="egogift-side-count" id="egogiftEnemyCount">0</span></button>' +
+          '</div>' +
+          '<div class="egogift-enable-row" id="egogiftEnableRow">' +
+            '<span class="egogift-enable-label" id="egogiftEnableLabel">应用蓝方饰品</span>' +
+            '<label class="switch">' +
+              '<input type="checkbox" id="egogiftSideEnabledToggle" checked />' +
+              '<span class="switch-track"></span>' +
+            '</label>' +
           '</div>' +
           '<div class="egogift-side-actions">' +
             '<button type="button" class="egogift-mini-btn" id="egogiftSwapBtn">红蓝互换</button>' +
@@ -718,6 +805,9 @@
     const clearBtn = document.getElementById('egogiftClearBtn');
     if (clearBtn) clearBtn.addEventListener('click', () => clearSideGifts(ui.side));
 
+    const enToggle = document.getElementById('egogiftSideEnabledToggle');
+    if (enToggle) enToggle.addEventListener('change', () => setSideGiftsEnabled(ui.side, enToggle.checked));
+
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape' && ui.modalGiftId > 0) closeDetailModal();
     });
@@ -737,11 +827,27 @@
 
   window.__mvEgoGiftRender = () => {
     updateNavBadge();
+    renderVsSideGifts('ally');
+    renderVsSideGifts('enemy');
     const pane = document.getElementById('tab-egogift');
     if (pane && pane.classList.contains('active')) {
       buildShell();
       renderAllGiftUi();
     }
+  };
+
+  window.__mvEgoGiftRenderVsSide = side => {
+    renderVsSideGifts(side === 'enemy' ? 'enemy' : 'ally');
+  };
+
+  window.__mvEgoGiftOpenSide = side => {
+    ui.side = side === 'enemy' ? 'enemy' : 'ally';
+    if (typeof switchTab === 'function') switchTab('egogift');
+  };
+
+  window.__mvEgoGiftOpenDetail = (giftId, side) => {
+    buildShell();
+    openDetailModal(Number(giftId), side);
   };
 
   // Preload catalog immediately on page init (just like /api/catalog) so tab switch is instant
