@@ -4652,6 +4652,7 @@ async function savePreset(explicitName = null, explicitSide = null) {
     const savedName = data.name || name;
     state.presets = data.presets || [];
     state.presetDetails = data.presetDetails || [];
+    if (typeof window.__mvDraftInvalidatePreset === 'function') window.__mvDraftInvalidatePreset(savedName);
     setActivePresetName(srcSide, savedName);
     if (explicitName === null && inp) inp.value = '';
     renderPresetList();
@@ -4697,7 +4698,6 @@ async function loadPresetToSide(name, side = 'enemy') {
     state.presetSaveSource = side;
     markDirty(true);
     renderAll();
-    if (typeof window.__mvEgoGiftRender === 'function') window.__mvEgoGiftRender();
     showToast(`已将「${name}」载入${side === 'ally' ? '我方（蓝方）' : '敌方（红方）'}`);
   } catch { showToast('载入失败', true); }
 }

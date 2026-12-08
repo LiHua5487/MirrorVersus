@@ -1036,6 +1036,10 @@
 
   /* ---- Public Hooks ---- */
   window.__mvDraftRunOnVs = runDrawOnVs;
+  window.__mvDraftInvalidatePreset = function (name) {
+    if (name) draft.presetCache.delete(name);
+    else draft.presetCache.clear();
+  };
   window.__mvDraftOnTabShow = async function () {
     bindPaneEvents();
     await loadSettings();
