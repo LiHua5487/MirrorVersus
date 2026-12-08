@@ -632,8 +632,11 @@
 
 .egogift-hl-kw {
   color: var(--blue-deep);
-  font-weight: 600;
+  font-weight: 700;
 }
+.egogift-hl-kw.tone-pos     { color: #b87400; }
+.egogift-hl-kw.tone-neg     { color: #c2294a; }
+.egogift-hl-kw.tone-neutral { color: var(--blue-deep); }
 
 .egogift-modal-foot {
   display: flex;

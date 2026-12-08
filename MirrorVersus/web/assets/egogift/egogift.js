@@ -78,6 +78,7 @@
     giftMap: new Map(),
     loaded: false,
     loading: false,
+    revision: 0,
     loadError: '',
     side: 'ally', // 'ally' | 'enemy'
     keyword: 'ALL',
@@ -122,17 +123,31 @@
     return '/api/art/gift/' + id;
   }
 
+  function classifyBuffTone(label) {
+    const t = String(label || '');
+    if (/烧伤|流血|震颤|破裂|沉沦|黑炎|余烬|钉|易损|脆弱|虚弱|麻痹|束缚|降低|减少|减弱|受损|失血|出血|恐慌|眩晕|眩惑|迟缓|混乱|诅咒|毒/.test(t)) return 'neg';
+    if (/迅捷|强壮|守护|呼吸|充能|护盾|屏障|提升|强化|恢复|增益|免疫|挑衅|暴击伤害|忍耐|再生/.test(t)) return 'pos';
+    if (/火傷|出血|振動|破裂|沈潜|黒炎|釘|脆弱|麻痺|束縛|減少|低下|混乱|呪い|毒|화상|출혈|진동|파열|침잠|흑염|못|취약|마비|속박|감소|위력 감소|혼란|저주/i.test(t)) return 'neg';
+    if (/クイック|保護|呼吸|充電|バリア|増加|威力増加|回復|免疫|挑発|再生|신속|보호|호흡|충전|보호막|증가|회복|면역|도발|재생/i.test(t)) return 'pos';
+    if (/\b(burn|bleed|tremor|rupture|sinking|dark flame|nails|fragile|paraly[sz]|bind|down|penalty|debuff|curse|panic|stagger|laceration|combustion|vibration|burst|binding|vulnerable|reduction)\b/i.test(t)) return 'neg';
+    if (/\b(haste|poise|charge|protection|shield|barrier|power up|damage up|level up|heal|regen|aggro|taunt|immune|agility|enhancement|breath|up)\b/i.test(t)) return 'pos';
+    return 'neutral';
+  }
+
   function formatGiftDesc(raw) {
     if (!raw) return '暂无效果描述';
+    const isChineseDesc = /[\u4e00-\u9fff]/.test(raw) && !/[\u3040-\u30ff\uac00-\ud7a3]/.test(raw);
     let s = escapeHtml(raw);
     // Highlight upgrade tags: <style="upgradeHighlight">...</style>
     s = s.replace(/&lt;style=&quot;[^&]*&quot;&gt;([\s\S]*?)&lt;\/style&gt;/gi, '<span class="egogift-hl-up">$1</span>');
     // Clean any remaining rich-text tags like <color=...> or <b>
     s = s.replace(/&lt;\/?(?:color|size|sprite|b|i|u)(?:=[^&]*)?&gt;/gi, '');
-    // Replace [Keyword] tokens with readable Chinese labels
-    s = s.replace(/\[([A-Za-z0-9_]+)\]/g, (_, key) => {
-      const label = DESC_TAG_MAP[key] || KEYWORD_LABELS[key] || key;
-      return '<span class="egogift-hl-kw">[' + escapeHtml(label) + ']</span>';
+    // Highlight localized [Buff] and remaining ASCII [Keyword] tokens with semantic colors;
+    // only translate ASCII keyword IDs into Chinese when the description itself is Chinese.
+    s = s.replace(/\[([^\[\]\n]{1,36})\]/g, (_, inner) => {
+      const label = isChineseDesc ? (DESC_TAG_MAP[inner] || KEYWORD_LABELS[inner] || inner) : inner;
+      const tone = classifyBuffTone(label);
+      return '<span class="egogift-hl-kw tone-' + tone + '">[' + label + ']</span>';
     });
     return s;
   }
@@ -176,6 +191,7 @@
             ui.giftMap.set(g.id, g);
           }
           ui.loaded = true;
+          ui.revision = typeof data.revision === 'number' ? data.revision : ui.revision;
           ui.loadError = '';
         } else {
           // Game StaticDataManager is still initializing; keep retrying until ready
@@ -706,6 +722,12 @@
       if (e.key === 'Escape' && ui.modalGiftId > 0) closeDetailModal();
     });
   }
+
+  window.__mvEgoGiftSyncRevision = rev => {
+    if (typeof rev === 'number' && rev > ui.revision && !ui.loading) {
+      ensureCatalogLoaded(true);
+    }
+  };
 
   window.__mvEgoGiftOnTabShow = () => {
     buildShell();

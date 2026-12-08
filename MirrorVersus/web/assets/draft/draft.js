@@ -24,6 +24,7 @@
     allowDuplicateSinners: false, // 允许同队罪人重复
     includeMod: false,
     identityWeights: {},
+    identityPool: {},
     presetWeights: {},
     presetPool: {}
   };
@@ -105,6 +106,7 @@
     s.allowDuplicateSinners = !!s.allowDuplicateSinners;
     s.includeMod = !!s.includeMod;
     s.identityWeights = (s.identityWeights && typeof s.identityWeights === 'object') ? s.identityWeights : {};
+    s.identityPool = (s.identityPool && typeof s.identityPool === 'object') ? s.identityPool : {};
     s.presetWeights = (s.presetWeights && typeof s.presetWeights === 'object') ? s.presetWeights : {};
     s.presetPool = (s.presetPool && typeof s.presetPool === 'object') ? s.presetPool : {};
     return s;
@@ -141,6 +143,10 @@
 
   function isPresetInPool(name) {
     return draft.settings.presetPool[name] !== false;
+  }
+
+  function isIdentityInPool(id) {
+    return draft.settings.identityPool[String(id)] !== false;
   }
 
   function defaultPresetPower(entry) {
@@ -254,6 +260,7 @@
     for (const m of (state.identities || [])) {
       if (!draft.settings.includeMod && isModId(m.id)) continue;
       if (m.characterId < 1 || m.characterId > 12) continue;
+      if (!isIdentityInPool(m.id)) continue;
       list.push(m);
       if (!buckets.has(m.characterId)) buckets.set(m.characterId, []);
       buckets.get(m.characterId).push(m);
@@ -327,7 +334,7 @@
   function drawRandomSinnerPair() {
     const { list: allList, buckets } = getEligibleIdentities();
     if (!allList.length) {
-      showToast('人格目录尚未就绪', true);
+      showToast((state.identities || []).length ? '请至少勾选 1 名人格' : '人格目录尚未就绪', true);
       return null;
     }
 
@@ -639,10 +646,8 @@
                 <button type="button" class="seg-btn${draft.editorTab === 'identities' ? ' active' : ''}" data-etab="identities">人格战力</button>
               </div>
               <input type="text" class="text-input" id="draftSearchInput" placeholder="搜索..." value="${escH(draft.searchQuery)}" />
-              ${draft.editorTab === 'presets' ? `
-                <button type="button" class="btn btn-ghost" style="padding:6px 11px;font-size:12px" id="draftPresetAll">全选</button>
-                <button type="button" class="btn btn-ghost" style="padding:6px 11px;font-size:12px" id="draftPresetNone">全不选</button>
-              ` : ''}
+              <button type="button" class="btn btn-ghost" style="padding:6px 11px;font-size:12px" id="draftPoolAll">全选</button>
+              <button type="button" class="btn btn-ghost" style="padding:6px 11px;font-size:12px" id="draftPoolNone">全不选</button>
             </div>
             <div id="draftRightContent"></div>
           </div>
@@ -670,7 +675,7 @@
         const hasOv = hasPresetOverride(name);
         const valStr = hasOv ? String(draft.settings.presetWeights[name]) : '';
         const avs = (entry?.rawUnits || []).slice(0, 5).map(u =>
-          `<img class="draft-mini-av" src="/api/art/personality/${u.personalityId}?mode=info" loading="lazy" decoding="async" alt="" onerror="handleArtError(this,${u.personalityId})" />`
+          `<img class="draft-mini-av" src="/api/art/personality/${u.personalityId}?mode=info" loading="lazy" decoding="async" alt="" onerror="handleArtError(this,${u.personalityId},'info')" />`
         ).join('');
         return `
           <div class="draft-row${inc ? '' : ' excluded'}">
@@ -706,12 +711,14 @@
       <div class="chip-row" style="margin-bottom:10px">${chips}</div>
       <div class="draft-id-grid">
         ${list.map(m => {
+          const inc = isIdentityInPool(m.id);
           const defP = defaultIdPower(m);
           const hasOv = hasIdOverride(m.id);
           const valStr = hasOv ? String(draft.settings.identityWeights[String(m.id)]) : '';
           return `
-            <div class="draft-row">
-              <img class="draft-thumb" src="/api/art/personality/${m.id}?mode=info" loading="lazy" decoding="async" alt="" onerror="handleArtError(this,${m.id})" />
+            <div class="draft-row${inc ? '' : ' excluded'}">
+              <input type="checkbox" ${inc ? 'checked' : ''} data-idchk="${m.id}" />
+              <img class="draft-thumb" src="/api/art/personality/${m.id}?mode=info" loading="lazy" decoding="async" alt="" onerror="handleArtError(this,${m.id},'info')" />
               <div class="draft-row-name" title="${escH(m.display)}">${escH(m.title)}</div>
               <div class="draft-num-wrap">
                 <input type="text" inputmode="decimal"
@@ -770,9 +777,23 @@
         renderRightContent();
         return;
       }
-      if (e.target.id === 'draftPresetAll' || e.target.id === 'draftPresetNone') {
-        const chk = e.target.id === 'draftPresetAll';
-        (state.presets || []).forEach(n => { draft.settings.presetPool[n] = chk; });
+      if (e.target.id === 'draftPoolAll' || e.target.id === 'draftPoolNone') {
+        const chk = e.target.id === 'draftPoolAll';
+        const q = draft.searchQuery.trim().toLowerCase();
+        if (draft.editorTab === 'presets') {
+          (state.presets || [])
+            .filter(n => !q || n.toLowerCase().includes(q))
+            .forEach(n => { draft.settings.presetPool[n] = chk; });
+        } else {
+          (state.identities || [])
+            .filter(m => {
+              if (!draft.settings.includeMod && isModId(m.id)) return false;
+              if (draft.sinnerFilter > 0 && m.characterId !== draft.sinnerFilter) return false;
+              if (q && !(m.display || '').toLowerCase().includes(q)) return false;
+              return true;
+            })
+            .forEach(m => { draft.settings.identityPool[String(m.id)] = chk; });
+        }
         persistSettings();
         renderRightContent();
         return;
@@ -816,6 +837,13 @@
       }
       if (t.dataset.pchk) {
         draft.settings.presetPool[t.dataset.pchk] = t.checked;
+        persistSettings();
+        const row = t.closest('.draft-row');
+        if (row) row.classList.toggle('excluded', !t.checked);
+        return;
+      }
+      if (t.dataset.idchk) {
+        draft.settings.identityPool[String(t.dataset.idchk)] = t.checked;
         persistSettings();
         const row = t.closest('.draft-row');
         if (row) row.classList.toggle('excluded', !t.checked);

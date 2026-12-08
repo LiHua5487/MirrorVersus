@@ -115,6 +115,44 @@ body.gpu-saver * { backdrop-filter: none !important; -webkit-backdrop-filter: no
 }
 .brand:hover .prism-diamond { transform: rotate(225deg) scale(1.1); }
 .brand-title { font-family: var(--font-serif); font-size: 19px; font-weight: 900; letter-spacing: 0.06em; white-space: nowrap; }
+.brand-version {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 800; letter-spacing: 0.04em; line-height: 1.35;
+  padding: 2px 9px; white-space: nowrap;
+  color: var(--blue-deep);
+  background: linear-gradient(135deg, rgba(87,199,245,0.16), rgba(139,108,232,0.16));
+  border: 1px solid rgba(45,123,194,0.28);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.85), 0 2px 8px rgba(45,123,194,0.10);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+.brand-version:empty { display: none; }
+.resist-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.resist-cell {
+  display: flex; flex-direction: column; gap: 4px; padding: 7px 8px; border-radius: 8px;
+  background: rgba(255,255,255,0.58); border: 1px solid var(--tile-border);
+}
+.resist-cell-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 800; }
+.resist-cell-head.endure { color: var(--blue-deep); }
+.resist-cell-head.normal { color: var(--ink-soft); }
+.resist-cell-head.weak { color: var(--red-deep); }
+.resist-cell .stepper { width: 100%; justify-content: space-between; }
+.resist-cell .step-input { width: 44px; font-size: 12.5px; }
+.resist-cell .step-btn { width: 22px; height: 22px; font-size: 13px; }
+.passive-cost-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 2px; }
+.passive-cost-row .seg-group { flex: 1; min-width: 112px; }
+.passive-cost-row .stepper { flex-shrink: 0; }
+.stagger-split { display: grid; grid-template-columns: minmax(0, 1fr) 88px; gap: 10px; align-items: stretch; margin-top: 2px; }
+.stagger-split .stepper { width: 100%; justify-content: space-between; }
+.stagger-split .stepper.dimmed { opacity: 0.45; }
+.stagger-all-btn {
+  border: 1px solid var(--tile-border); border-radius: 9px; background: rgba(255,255,255,0.72);
+  font-family: var(--font-sans); font-size: 13px; font-weight: 800; color: var(--ink-soft);
+  cursor: pointer; transition: all 0.16s var(--ease-out);
+}
+.stagger-all-btn:hover { border-color: rgba(198,48,78,0.35); color: var(--red-deep); background: rgba(198,48,78,0.06); }
+.stagger-all-btn.active {
+  background: linear-gradient(135deg, var(--red-main), var(--red-deep)); color: #fff;
+  border-color: transparent; box-shadow: 0 3px 10px rgba(198,48,78,0.28);
+}
 .conn-pill {
   display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 99px;
   font-size: 11.5px; font-weight: 700; color: #1b7a58; background: rgba(31,138,101,0.10); white-space: nowrap;
@@ -1473,8 +1511,8 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
   .formation-popover { width: calc(100vw - 32px); }
 }
 </style>
-<link rel="stylesheet" href="/assets/draft/draft.css?v=7" />
-<link rel="stylesheet" href="/assets/egogift/egogift.css?v=2" />
+<link rel="stylesheet" href="/assets/draft/draft.css?v=8" />
+<link rel="stylesheet" href="/assets/egogift/egogift.css?v=5" />
 </head>
 <body>
 
@@ -1507,6 +1545,7 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
     <div class="brand">
       <div class="prism-diamond"></div>
       <div class="brand-title">镜像演练场</div>
+      <span class="brand-version" id="brandVersion"></span>
       <span class="conn-pill" id="connPill"><span class="conn-dot"></span>已连接</span>
     </div>
 
@@ -1703,15 +1742,40 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
             </div>
           </div>
 
-          <div class="setting-tile row-mode">
-            <div>
-              <div class="tile-label">被动需要罪孽资源</div>
-              <div class="tile-sub" id="hintPassiveRes">双方统一</div>
+          <div class="setting-tile" title="增减：在原版需求上加减（0=原版）；固定：所有持有型被动统一设为该值（0=免资源）">
+            <div class="tile-top">
+              <span class="tile-label">持有型被动所需资源</span>
+              <span class="tile-val" id="valOwnedPassiveCost">固定 0（免资源）</span>
             </div>
-            <label class="switch">
-              <input type="checkbox" id="chkPassiveRes" onchange="updateRule('passiveRequiresResources', this.checked)" />
-              <span class="switch-track"></span>
-            </label>
+            <div class="passive-cost-row">
+              <div class="seg-group">
+                <button type="button" class="seg-btn" id="btnOwnedModeDelta" onclick="setPassiveCostMode('owned','delta')">增减</button>
+                <button type="button" class="seg-btn" id="btnOwnedModeSet" onclick="setPassiveCostMode('owned','set')">固定</button>
+              </div>
+              <div class="stepper">
+                <button type="button" class="step-btn" onclick="stepPassiveCost('owned',-1)">−</button>
+                <input type="number" class="step-input" id="numOwnedPassiveCost" step="1" onchange="setPassiveCostVal('owned', +this.value)" />
+                <button type="button" class="step-btn" onclick="stepPassiveCost('owned',1)">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-tile" title="增减：在原版需求上加减（0=原版）；固定：所有共鸣型被动统一设为该值（0=免共鸣）">
+            <div class="tile-top">
+              <span class="tile-label">共鸣型被动所需资源</span>
+              <span class="tile-val" id="valResPassiveCost">原版</span>
+            </div>
+            <div class="passive-cost-row">
+              <div class="seg-group">
+                <button type="button" class="seg-btn" id="btnResModeDelta" onclick="setPassiveCostMode('resonance','delta')">增减</button>
+                <button type="button" class="seg-btn" id="btnResModeSet" onclick="setPassiveCostMode('resonance','set')">固定</button>
+              </div>
+              <div class="stepper">
+                <button type="button" class="step-btn" onclick="stepPassiveCost('resonance',-1)">−</button>
+                <input type="number" class="step-input" id="numResPassiveCost" step="1" onchange="setPassiveCostVal('resonance', +this.value)" />
+                <button type="button" class="step-btn" onclick="stepPassiveCost('resonance',1)">+</button>
+              </div>
+            </div>
           </div>
 
           <div class="setting-tile row-mode">
@@ -1838,7 +1902,7 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
 
       <!-- Card 3: Strength & Multipliers -->
       <div class="glass-panel">
-        <div class="rule-card-title"><span class="accent-bar rose"></span>血量、威力与等级</div>
+        <div class="rule-card-title"><span class="accent-bar rose"></span>血量、威力与抗性</div>
         <div class="tiles-stack">
           <div class="tiles-grid-2">
             <div class="setting-tile">
@@ -1860,13 +1924,21 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
           </div>
 
           <div class="tiles-grid-2">
-            <div class="setting-tile">
+            <div class="setting-tile" title="范围 -99 ~ +99（拼点威力提升/降低层数上限）">
               <div class="tile-top"><span class="tile-label">我方拼点威力</span><span class="tile-val" id="valPlayerClash">0</span></div>
-              <input type="range" id="rngPlayerClash" min="-10" max="10" step="1" oninput="updateRule('playerClashPower', +this.value)" />
+              <div class="stepper" style="width:100%;justify-content:space-between;">
+                <button type="button" class="step-btn" onclick="stepRule('playerClashPower',-1,-99,99)">−</button>
+                <input type="number" class="step-input" id="numPlayerClash" min="-99" max="99" step="1" onchange="updateRule('playerClashPower', clampInt(+this.value,-99,99))" />
+                <button type="button" class="step-btn" onclick="stepRule('playerClashPower',1,-99,99)">+</button>
+              </div>
             </div>
-            <div class="setting-tile">
+            <div class="setting-tile" title="范围 -99 ~ +99（拼点威力提升/降低层数上限）">
               <div class="tile-top"><span class="tile-label">敌方拼点威力</span><span class="tile-val" id="valEnemyClash">0</span></div>
-              <input type="range" id="rngEnemyClash" min="-10" max="10" step="1" oninput="updateRule('enemyClashPower', +this.value)" />
+              <div class="stepper" style="width:100%;justify-content:space-between;">
+                <button type="button" class="step-btn" onclick="stepRule('enemyClashPower',-1,-99,99)">−</button>
+                <input type="number" class="step-input" id="numEnemyClash" min="-99" max="99" step="1" onchange="updateRule('enemyClashPower', clampInt(+this.value,-99,99))" />
+                <button type="button" class="step-btn" onclick="stepRule('enemyClashPower',1,-99,99)">+</button>
+              </div>
             </div>
           </div>
 
@@ -1882,9 +1954,49 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
             </div>
           </div>
 
+          <div class="setting-tile" title="物理与罪孽抗性系数（默认 0.5 / 1.0 / 2.0）">
+            <div class="tile-top">
+              <span class="tile-label">抗性系数</span>
+              <span class="tile-val" id="valResistSummary">原版 (0.5 / 1 / 2)</span>
+            </div>
+            <div class="resist-row">
+              <div class="resist-cell">
+                <div class="resist-cell-head endure"><span>耐性</span><span>0.5</span></div>
+                <div class="stepper">
+                  <button type="button" class="step-btn" onclick="stepResist('resistEndure',-0.25)">−</button>
+                  <input type="number" class="step-input" id="numResistEndure" min="0.05" max="5" step="any" onchange="updateRule('resistEndure', clampResist(+this.value, 0.5))" />
+                  <button type="button" class="step-btn" onclick="stepResist('resistEndure',0.25)">+</button>
+                </div>
+              </div>
+              <div class="resist-cell">
+                <div class="resist-cell-head normal"><span>一般</span><span>1.0</span></div>
+                <div class="stepper">
+                  <button type="button" class="step-btn" onclick="stepResist('resistNormal',-0.25)">−</button>
+                  <input type="number" class="step-input" id="numResistNormal" min="0.05" max="5" step="any" onchange="updateRule('resistNormal', clampResist(+this.value, 1.0))" />
+                  <button type="button" class="step-btn" onclick="stepResist('resistNormal',0.25)">+</button>
+                </div>
+              </div>
+              <div class="resist-cell">
+                <div class="resist-cell-head weak"><span>脆弱</span><span>2.0</span></div>
+                <div class="stepper">
+                  <button type="button" class="step-btn" onclick="stepResist('resistWeak',-0.25)">−</button>
+                  <input type="number" class="step-input" id="numResistWeak" min="0.05" max="5" step="any" onchange="updateRule('resistWeak', clampResist(+this.value, 2.0))" />
+                  <button type="button" class="step-btn" onclick="stepResist('resistWeak',0.25)">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="setting-tile">
             <div class="tile-top"><span class="tile-label">双方移除混乱条</span><span class="tile-val" id="valRemoveStagger">原版</span></div>
-            <div class="seg-group" id="segRemoveStagger"></div>
+            <div class="stagger-split">
+              <div class="stepper" id="staggerNumStepper">
+                <button type="button" class="step-btn" onclick="stepRemoveStagger(-1)">−</button>
+                <input type="number" class="step-input" id="numRemoveStagger" min="0" max="99" step="1" onchange="setRemoveStaggerNum(+this.value)" />
+                <button type="button" class="step-btn" onclick="stepRemoveStagger(1)">+</button>
+              </div>
+              <button type="button" class="stagger-all-btn" id="btnRemoveStaggerAll" onclick="toggleRemoveStaggerAll()">全部</button>
+            </div>
           </div>
         </div>
       </div>
@@ -2504,6 +2616,14 @@ function scheduleNextGameStatusPoll(delayMs) {
         state.gameStatus = data.gameStatus;
         renderGameStatusUi();
         if (data.gameStatus.state === 'loading') nextDelay = 600;
+        if (typeof data.catalogRevision === 'number' && data.catalogRevision > 0 &&
+            state.catalogRevision !== undefined && data.catalogRevision > state.catalogRevision) {
+          fetchCatalog();
+        }
+        if (typeof data.egoGiftRevision === 'number' && data.egoGiftRevision > 0 &&
+            typeof window.__mvEgoGiftSyncRevision === 'function') {
+          window.__mvEgoGiftSyncRevision(data.egoGiftRevision);
+        }
       }
     } catch {
       state.gameStatus = { state: 'offline', canLaunch: false, label: '游戏已离线 · 请启动游戏', phase: 'OFFLINE' };
@@ -2682,10 +2802,25 @@ function renderVsArena() {
       else if (r.enemySlots > 0) tags.push(`<span class="pill rose">敌方总槽≤${r.enemySlots}</span>`);
       if (r.smartTargeting) tags.push(`<span class="pill emerald">索敌优化</span>`);
       if (r.slotTransfer) tags.push(`<span class="pill violet">槽位转移</span>`);
-      if (r.enemyRemoveStagger > 0) tags.push(`<span class="pill rose">移混乱-${r.enemyRemoveStagger}</span>`);
+      if (r.enemyRemoveStagger < 0) tags.push(`<span class="pill rose">移混乱-全部</span>`);
+      else if (r.enemyRemoveStagger > 0) tags.push(`<span class="pill rose">移混乱-${r.enemyRemoveStagger}</span>`);
       if (r.initialEgoResources > 0) tags.push(`<span class="pill">初始资源 ${r.initialEgoResources}</span>`);
-      if (!r.passiveRequiresResources) tags.push(`<span class="pill">免资源被动</span>`);
+      const ownedTag = formatPassiveCostPill('持有被动', r.ownedPassiveCostMode, r.ownedPassiveCostValue, r.passiveRequiresResources === false);
+      const resTag = formatPassiveCostPill('共鸣被动', r.resonancePassiveCostMode, r.resonancePassiveCostValue, r.passiveRequiresResonanceResources === false);
+      if (ownedTag) tags.push(`<span class="pill">${ownedTag}</span>`);
+      if (resTag) tags.push(`<span class="pill">${resTag}</span>`);
+      if (r.playerClashPower || r.enemyClashPower) {
+        const pC = r.playerClashPower > 0 ? `+${r.playerClashPower}` : `${r.playerClashPower || 0}`;
+        const eC = r.enemyClashPower > 0 ? `+${r.enemyClashPower}` : `${r.enemyClashPower || 0}`;
+        tags.push(`<span class="pill amber">拼点 ${pC}/${eC}</span>`);
+      }
       if (r.freeEgoResources) tags.push(`<span class="pill">免耗E.G.O</span>`);
+      const rE = Number.isFinite(+r.resistEndure) ? +r.resistEndure : 0.5;
+      const rN = Number.isFinite(+r.resistNormal) ? +r.resistNormal : 1.0;
+      const rW = Number.isFinite(+r.resistWeak) ? +r.resistWeak : 2.0;
+      if (Math.abs(rE - 0.5) > 0.001 || Math.abs(rN - 1.0) > 0.001 || Math.abs(rW - 2.0) > 0.001) {
+        tags.push(`<span class="pill rose">抗性 ${rE}/${rN}/${rW}</span>`);
+      }
       if (r.coinProbCapPercent && r.coinProbCapPercent < 95) {
         const floor = 100 - r.coinProbCapPercent;
         tags.push(`<span class="pill amber">硬币 ${floor}%~${r.coinProbCapPercent}%</span>`);
@@ -2716,15 +2851,19 @@ function toggleFormationWidget(forceState = null) {
 
 async function init() {
   const hashTab = (location.hash || '').replace('#', '');
-  if (['vs', 'ally', 'enemy', 'roster', 'rules', 'scene', 'draft'].includes(hashTab)) switchTab(hashTab);
+  if (['vs', 'ally', 'enemy', 'roster', 'rules', 'scene', 'draft', 'egogift'].includes(hashTab)) switchTab(hashTab);
   else switchTab('vs');
 
-  renderStaggerButtons();
   renderSinnerFilters();
 
   try {
     const res = await fetch('/api/state');
     const data = await res.json();
+    if (data.version) {
+      state.version = data.version;
+      const bv = document.getElementById('brandVersion');
+      if (bv) bv.textContent = 'v' + data.version;
+    }
     state.config = data.config;
     if (!Array.isArray(state.config.allies)) state.config.allies = [];
     if (!Array.isArray(state.config.enemies)) state.config.enemies = [];
@@ -2781,6 +2920,9 @@ async function fetchCatalog() {
     state.egoById = new Map();
     Object.values(state.egosByChar).forEach(arr => arr.forEach(e => state.egoById.set(e.id, e)));
     state.catalogStatus = data.status || { ready: true };
+    if (typeof state.catalogStatus.revision === 'number') {
+      state.catalogRevision = state.catalogStatus.revision;
+    }
     updateLoadingRibbon();
     renderVsArena();
     renderRosterGallery();
@@ -3976,10 +4118,75 @@ function closeOverlays() {
 
 // ================= TAB 2: RULES =================
 
-function renderStaggerButtons() {
-  document.getElementById('segRemoveStagger').innerHTML = [0,1,2,3,4,5].map(n =>
-    `<button class="seg-btn" data-stagger="${n}" onclick="updateRule('enemyRemoveStagger', ${n})">${n === 0 ? '原版' : '-' + n}</button>`
-  ).join('');
+function getPassiveCostState(r, kind) {
+  if (kind === 'owned') {
+    const mode = (r.ownedPassiveCostMode === 'set' || r.ownedPassiveCostMode === 'delta')
+      ? r.ownedPassiveCostMode
+      : (r.passiveRequiresResources === false ? 'set' : 'delta');
+    const val = Number.isFinite(+r.ownedPassiveCostValue) ? Math.trunc(+r.ownedPassiveCostValue) : 0;
+    return { mode, val: mode === 'set' ? clampInt(val, 0, 99) : clampInt(val, -99, 99) };
+  }
+  const mode = (r.resonancePassiveCostMode === 'set' || r.resonancePassiveCostMode === 'delta')
+    ? r.resonancePassiveCostMode
+    : (r.passiveRequiresResonanceResources === false ? 'set' : 'delta');
+  const val = Number.isFinite(+r.resonancePassiveCostValue) ? Math.trunc(+r.resonancePassiveCostValue) : 0;
+  return { mode, val: mode === 'set' ? clampInt(val, 0, 99) : clampInt(val, -99, 99) };
+}
+
+function formatPassiveCostLabel(mode, val, freeText) {
+  if (mode === 'set') return val === 0 ? `固定 0（${freeText}）` : `固定 ${val}`;
+  if (val === 0) return '原版（+0）';
+  return val > 0 ? `原版 +${val}` : `原版 ${val}`;
+}
+
+function formatPassiveCostPill(prefix, mode, val, legacyFree) {
+  const m = (mode === 'set' || mode === 'delta') ? mode : (legacyFree ? 'set' : 'delta');
+  const v = Number.isFinite(+val) ? Math.trunc(+val) : 0;
+  if (m === 'delta' && v === 0) return '';
+  if (m === 'set') return v === 0 ? `${prefix}免资源` : `${prefix}=${v}`;
+  return `${prefix}${v > 0 ? '+' + v : v}`;
+}
+
+function setPassiveCostMode(kind, mode) {
+  const mKey = kind === 'owned' ? 'ownedPassiveCostMode' : 'resonancePassiveCostMode';
+  const vKey = kind === 'owned' ? 'ownedPassiveCostValue' : 'resonancePassiveCostValue';
+  state.rules[mKey] = mode;
+  const cur = Number.isFinite(+state.rules[vKey]) ? Math.trunc(+state.rules[vKey]) : 0;
+  state.rules[vKey] = mode === 'set' ? clampInt(Math.max(0, cur), 0, 99) : clampInt(cur, -99, 99);
+  state.rules.passiveRequiresResources = !(state.rules.ownedPassiveCostMode === 'set' && state.rules.ownedPassiveCostValue === 0);
+  state.rules.passiveRequiresResonanceResources = !(state.rules.resonancePassiveCostMode === 'set' && state.rules.resonancePassiveCostValue === 0);
+  markDirty(true);
+  renderRulesForm();
+  renderVsArena();
+}
+
+function setPassiveCostVal(kind, rawVal) {
+  const st = getPassiveCostState(state.rules, kind);
+  const vKey = kind === 'owned' ? 'ownedPassiveCostValue' : 'resonancePassiveCostValue';
+  const mKey = kind === 'owned' ? 'ownedPassiveCostMode' : 'resonancePassiveCostMode';
+  state.rules[mKey] = st.mode;
+  state.rules[vKey] = st.mode === 'set' ? clampInt(rawVal, 0, 99) : clampInt(rawVal, -99, 99);
+  state.rules.passiveRequiresResources = !(state.rules.ownedPassiveCostMode === 'set' && state.rules.ownedPassiveCostValue === 0);
+  state.rules.passiveRequiresResonanceResources = !(state.rules.resonancePassiveCostMode === 'set' && state.rules.resonancePassiveCostValue === 0);
+  markDirty(true);
+  renderRulesForm();
+  renderVsArena();
+}
+
+function stepPassiveCost(kind, delta) {
+  const st = getPassiveCostState(state.rules, kind);
+  setPassiveCostVal(kind, st.val + delta);
+}
+
+function stepRemoveStagger(delta) {
+  const cur = (state.rules.enemyRemoveStagger < 0) ? 0 : clampInt(state.rules.enemyRemoveStagger || 0, 0, 99);
+  updateRule('enemyRemoveStagger', clampInt(cur + delta, 0, 99));
+}
+function setRemoveStaggerNum(val) {
+  updateRule('enemyRemoveStagger', clampInt(val, 0, 99));
+}
+function toggleRemoveStaggerAll() {
+  updateRule('enemyRemoveStagger', state.rules.enemyRemoveStagger < 0 ? 0 : -1);
 }
 
 function renderRulesForm() {
@@ -3997,8 +4204,29 @@ function renderRulesForm() {
   document.getElementById('numInitialEgo').value = r.initialEgoResources;
   document.getElementById('subInitialEgo').textContent = r.initialEgoResources === 0 ? '0 = 原版' : `双方 7 种各 ${r.initialEgoResources}`;
 
-  document.getElementById('chkPassiveRes').checked = !!r.passiveRequiresResources;
-  document.getElementById('hintPassiveRes').textContent = r.passiveRequiresResources ? '原版' : '双方免资源';
+  const ownedSt = getPassiveCostState(r, 'owned');
+  const resSt = getPassiveCostState(r, 'resonance');
+  const elOwnedVal = document.getElementById('valOwnedPassiveCost');
+  if (elOwnedVal) elOwnedVal.textContent = formatPassiveCostLabel(ownedSt.mode, ownedSt.val, '免资源');
+  const elOwnedNum = document.getElementById('numOwnedPassiveCost');
+  if (elOwnedNum) {
+    elOwnedNum.min = ownedSt.mode === 'set' ? '0' : '-99';
+    elOwnedNum.max = '99';
+    elOwnedNum.value = ownedSt.val;
+  }
+  document.getElementById('btnOwnedModeDelta')?.classList.toggle('active', ownedSt.mode === 'delta');
+  document.getElementById('btnOwnedModeSet')?.classList.toggle('active', ownedSt.mode === 'set');
+
+  const elResVal = document.getElementById('valResPassiveCost');
+  if (elResVal) elResVal.textContent = formatPassiveCostLabel(resSt.mode, resSt.val, '免共鸣');
+  const elResNum = document.getElementById('numResPassiveCost');
+  if (elResNum) {
+    elResNum.min = resSt.mode === 'set' ? '0' : '-99';
+    elResNum.max = '99';
+    elResNum.value = resSt.val;
+  }
+  document.getElementById('btnResModeDelta')?.classList.toggle('active', resSt.mode === 'delta');
+  document.getElementById('btnResModeSet')?.classList.toggle('active', resSt.mode === 'set');
 
   const cap = clampInt(r.coinProbCapPercent, 50, 95);
   const floor = 100 - cap;
@@ -4050,23 +4278,38 @@ function renderRulesForm() {
   document.getElementById('numEnemyHp').value = r.enemyHpMultiplier;
   document.getElementById('valEnemyHp').textContent = `${r.enemyHpMultiplier}x`;
 
-  const rngPCl = document.getElementById('rngPlayerClash');
-  rngPCl.value = r.playerClashPower;
-  paintSliderTrack(rngPCl);
-  document.getElementById('valPlayerClash').textContent = r.playerClashPower > 0 ? `+${r.playerClashPower}` : `${r.playerClashPower}`;
+  const numPCl = document.getElementById('numPlayerClash');
+  if (numPCl) numPCl.value = r.playerClashPower || 0;
+  document.getElementById('valPlayerClash').textContent = r.playerClashPower > 0 ? `+${r.playerClashPower}` : `${r.playerClashPower || 0}`;
 
-  const rngECl = document.getElementById('rngEnemyClash');
-  rngECl.value = r.enemyClashPower;
-  paintSliderTrack(rngECl);
-  document.getElementById('valEnemyClash').textContent = r.enemyClashPower > 0 ? `+${r.enemyClashPower}` : `${r.enemyClashPower}`;
+  const numECl = document.getElementById('numEnemyClash');
+  if (numECl) numECl.value = r.enemyClashPower || 0;
+  document.getElementById('valEnemyClash').textContent = r.enemyClashPower > 0 ? `+${r.enemyClashPower}` : `${r.enemyClashPower || 0}`;
 
   document.getElementById('numEnemyLvOverride').value = r.enemyLevelOverride;
   document.getElementById('subEnemyLvOverride').textContent = r.enemyLevelOverride === 0 ? '0 = 原版' : `统一 Lv.${r.enemyLevelOverride}`;
 
-  document.getElementById('valRemoveStagger').textContent = r.enemyRemoveStagger === 0 ? '原版' : `-${r.enemyRemoveStagger}`;
-  document.querySelectorAll('#segRemoveStagger .seg-btn').forEach(b => {
-    b.classList.toggle('active', Number(b.dataset.stagger) === r.enemyRemoveStagger);
-  });
+  const rE = Number.isFinite(+r.resistEndure) ? +r.resistEndure : 0.5;
+  const rN = Number.isFinite(+r.resistNormal) ? +r.resistNormal : 1.0;
+  const rW = Number.isFinite(+r.resistWeak) ? +r.resistWeak : 2.0;
+  const elRE = document.getElementById('numResistEndure');
+  const elRN = document.getElementById('numResistNormal');
+  const elRW = document.getElementById('numResistWeak');
+  if (elRE) elRE.value = rE;
+  if (elRN) elRN.value = rN;
+  if (elRW) elRW.value = rW;
+  const valRS = document.getElementById('valResistSummary');
+  if (valRS) {
+    const isDef = Math.abs(rE - 0.5) < 0.001 && Math.abs(rN - 1.0) < 0.001 && Math.abs(rW - 2.0) < 0.001;
+    valRS.textContent = isDef ? '原版 (0.5 / 1 / 2)' : `${rE} / ${rN} / ${rW}`;
+  }
+
+  const isAllStagger = r.enemyRemoveStagger < 0;
+  document.getElementById('valRemoveStagger').textContent = isAllStagger ? '全部' : (r.enemyRemoveStagger === 0 ? '原版' : `-${r.enemyRemoveStagger}`);
+  const numStag = document.getElementById('numRemoveStagger');
+  if (numStag) numStag.value = isAllStagger ? 0 : (r.enemyRemoveStagger || 0);
+  document.getElementById('staggerNumStepper')?.classList.toggle('dimmed', isAllStagger);
+  document.getElementById('btnRemoveStaggerAll')?.classList.toggle('active', isAllStagger);
 }
 
 function updateRule(key, val) {
@@ -4090,6 +4333,16 @@ function setTeamSlotCapInput(key, rawVal) {
   updateRule(key, Number.isFinite(n) ? clampInt(n, 0, 48) : (state.rules[key] || 0));
 }
 function stepRuleFloat(key, delta, lo, hi) { updateRule(key, clampFloat((state.rules[key] || 1) + delta, lo, hi)); }
+function clampResist(v, fb) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fb;
+  return Math.round(Math.max(0.05, Math.min(5, n)) * 100) / 100;
+}
+function stepResist(key, delta) {
+  const fb = key === 'resistEndure' ? 0.5 : (key === 'resistWeak' ? 2.0 : 1.0);
+  const cur = Number.isFinite(+state.rules[key]) ? +state.rules[key] : fb;
+  updateRule(key, clampResist(cur + delta, fb));
+}
 
 async function resetRulesDraft() {
   try {
@@ -4495,6 +4748,11 @@ window.__mvReloadFromServer = async function (opts = {}) {
   try {
     const res = await fetch('/api/state');
     const data = await res.json();
+    if (data.version) {
+      state.version = data.version;
+      const bv = document.getElementById('brandVersion');
+      if (bv) bv.textContent = 'v' + data.version;
+    }
     if (data.config) {
       state.config = data.config;
       if (!Array.isArray(state.config.allies)) state.config.allies = [];
@@ -4542,7 +4800,7 @@ window.addEventListener('keydown', e => {
 
 init();
 </script>
-<script src="/assets/draft/draft.js?v=15" defer></script>
-<script src="/assets/egogift/egogift.js?v=6" defer></script>
+<script src="/assets/draft/draft.js?v=16" defer></script>
+<script src="/assets/egogift/egogift.js?v=9" defer></script>
 </body>
 </html>
