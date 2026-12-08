@@ -4,7 +4,7 @@
   const KEYWORD_LABELS = {
     ALL: '全部',
     Combustion: '烧伤',
-    Bleed: '流血',
+    Laceration: '流血',
     Vibration: '震颤',
     Burst: '破裂',
     Sinking: '沉沦',
@@ -15,6 +15,14 @@
     Hit: '打击',
     NONE: '通用'
   };
+
+  function normalizeKeyword(raw) {
+    if (!raw) return 'NONE';
+    const s = String(raw).trim();
+    if (!s || s.toUpperCase() === 'NONE') return 'NONE';
+    if (s === 'Bleed' || s.toUpperCase() === 'BLEED' || s.toUpperCase() === 'LACERATION') return 'Laceration';
+    return s;
+  }
 
   const ATTR_LABELS = {
     CRIMSON: '暴怒',
@@ -31,6 +39,7 @@
 
   const DESC_TAG_MAP = {
     Combustion: '烧伤',
+    Laceration: '流血',
     Bleed: '流血',
     Vibration: '震颤',
     Burst: '破裂',
@@ -141,8 +150,14 @@
     if (typeof markDirty === 'function') markDirty(true);
   }
 
+  let catalogRetryTimer = null;
+
   async function ensureCatalogLoaded(force) {
     if ((ui.loaded && !force) || ui.loading) return;
+    if (catalogRetryTimer) {
+      clearTimeout(catalogRetryTimer);
+      catalogRetryTimer = null;
+    }
     ui.loading = true;
     ui.loadError = '';
     renderCatalogGrid();
@@ -153,11 +168,24 @@
       }
       const data = await res.json();
       if (data && data.ok && Array.isArray(data.gifts)) {
-        ui.gifts = data.gifts;
-        ui.giftMap.clear();
-        for (const g of ui.gifts) ui.giftMap.set(g.id, g);
-        ui.loaded = true;
-        ui.loadError = '';
+        if (data.gifts.length > 0) {
+          ui.gifts = data.gifts;
+          ui.giftMap.clear();
+          for (const g of ui.gifts) {
+            g.keyword = normalizeKeyword(g.keyword);
+            ui.giftMap.set(g.id, g);
+          }
+          ui.loaded = true;
+          ui.loadError = '';
+        } else {
+          // Game StaticDataManager is still initializing; keep retrying until ready
+          ui.loaded = false;
+          ui.loadError = '';
+          catalogRetryTimer = setTimeout(() => {
+            catalogRetryTimer = null;
+            if (!ui.loaded) ensureCatalogLoaded(true);
+          }, 2000);
+        }
       } else {
         throw new Error('接口返回异常');
       }
@@ -354,7 +382,11 @@
           '</div>';
         if (countEl) countEl.textContent = '0';
       } else {
-        gridEl.innerHTML = '<div class="egogift-empty" style="grid-column:1/-1;">正在加载镜牢饰品库...</div>';
+        gridEl.innerHTML =
+          '<div class="egogift-empty" style="grid-column:1/-1;">' +
+            '<div style="margin-bottom:8px;">正在等待游戏加载镜牢饰品库...</div>' +
+            '<button type="button" class="egogift-mini-btn" id="egogiftRetryBtn">立即重试</button>' +
+          '</div>';
         if (countEl) countEl.textContent = '...';
       }
       return;
@@ -364,7 +396,7 @@
     const filtered = ui.gifts.filter(g => {
       if (ui.tier > 0 && g.tier !== ui.tier) return false;
       if (ui.keyword !== 'ALL') {
-        const kw = g.keyword || 'NONE';
+        const kw = normalizeKeyword(g.keyword);
         if (ui.keyword === 'NONE') {
           if (kw !== 'NONE' && KEYWORD_LABELS[kw]) return false;
         } else if (kw !== ui.keyword) {
@@ -500,7 +532,7 @@
     if (!pane || pane.dataset.built === '1') return;
     pane.dataset.built = '1';
 
-    const kwOrder = ['ALL', 'Combustion', 'Bleed', 'Vibration', 'Burst', 'Sinking', 'Breath', 'Charge', 'Slash', 'Penetrate', 'Hit', 'NONE'];
+    const kwOrder = ['ALL', 'Combustion', 'Laceration', 'Vibration', 'Burst', 'Sinking', 'Breath', 'Charge', 'Slash', 'Penetrate', 'Hit', 'NONE'];
     const tierOrder = [
       { v: 0, t: '全阶' },
       { v: 1, t: 'Ⅰ' },
