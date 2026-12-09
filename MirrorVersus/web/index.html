@@ -2413,10 +2413,28 @@ function setActivePresetName(side, name) {
   state.activePresetBySide = state.activePresetBySide || { ally: '', enemy: '' };
   state.activePresetBySide[side === 'ally' ? 'ally' : 'enemy'] = name || '';
 }
+const RANDOM_YISANG_ID = 101999;
+const RANDOM_YISANG_SCOPES = [
+  { id: 'all', label: '全部' },
+  { id: 'player', label: '仅我方' },
+  { id: 'enemy', label: '仅敌方' }
+];
+function normalizeRandomYiSangConfig(raw) {
+  const src = (raw && typeof raw === 'object') ? raw : {};
+  const scope = (src.skillPoolScope === 'player' || src.skillPoolScope === 'enemy') ? src.skillPoolScope : 'all';
+  const atkRaw = Number(src.attackWeightMean);
+  const defRaw = Number(src.defenseWeightMean);
+  return {
+    skillPoolScope: scope,
+    youAreLiXiangEnabled: src.youAreLiXiangEnabled !== false,
+    attackWeightMean: Number.isFinite(atkRaw) ? clampFloat(atkRaw, -50, 200) : 20,
+    defenseWeightMean: Number.isFinite(defRaw) ? clampFloat(defRaw, -50, 200) : 15
+  };
+}
 function toAllyUnit(u) {
   const start = clampInt(u.startSlots || 1, 1, 7);
   const maxS = (typeof u.maxSlots === 'number' && u.maxSlots > 0) ? clampInt(Math.max(start, u.maxSlots), 1, 7) : 0;
-  return {
+  const out = {
     personalityId: u.personalityId,
     level: clampInt(u.level || 60, 1, 999),
     syncLevel: clampInt(u.syncLevel || 4, 1, 4),
@@ -2433,11 +2451,13 @@ function toAllyUnit(u) {
     formationSlot: typeof u.formationSlot === 'number' ? u.formationSlot : -1,
     egos: JSON.parse(JSON.stringify(u.egos || []))
   };
+  if (u.personalityId === RANDOM_YISANG_ID) out.randomYiSang = normalizeRandomYiSangConfig(u.randomYiSang);
+  return out;
 }
 function toEnemyUnit(u) {
   const start = clampInt(u.startSlots || 1, 1, 7);
   const maxS = (typeof u.maxSlots === 'number' && u.maxSlots > 0) ? clampInt(Math.max(start, u.maxSlots), 1, 7) : 0;
-  return {
+  const out = {
     personalityId: u.personalityId,
     level: clampInt(u.level || 60, 1, 999),
     syncLevel: clampInt(u.syncLevel || 4, 1, 4),
@@ -2454,6 +2474,8 @@ function toEnemyUnit(u) {
     formationSlot: typeof u.formationSlot === 'number' ? u.formationSlot : -1,
     egos: JSON.parse(JSON.stringify(u.egos || []))
   };
+  if (u.personalityId === RANDOM_YISANG_ID) out.randomYiSang = normalizeRandomYiSangConfig(u.randomYiSang);
+  return out;
 }
 
 function switchTab(tab) {
@@ -3266,6 +3288,43 @@ function renderUnitInspector() {
       </label>
     </div>`;
 
+  const ryCfg = u.personalityId === RANDOM_YISANG_ID ? normalizeRandomYiSangConfig(u.randomYiSang) : null;
+  const randomYiSangHtml = !ryCfg ? '' : `
+    <div class="setting-tile">
+      <div class="tile-top"><span class="tile-label">技能池类型</span></div>
+      <div class="seg-group">
+        ${RANDOM_YISANG_SCOPES.map(s => `<button class="seg-btn ${ryCfg.skillPoolScope===s.id?'active':''}" onclick="setRandomYiSangField('skillPoolScope','${s.id}')">${s.label}</button>`).join('')}
+      </div>
+    </div>
+
+    <div class="setting-tile row-mode">
+      <span class="tile-label">你已李箱</span>
+      <label class="switch">
+        <input type="checkbox" ${ryCfg.youAreLiXiangEnabled ? 'checked' : ''} onchange="setRandomYiSangField('youAreLiXiangEnabled', this.checked)" />
+        <span class="switch-track"></span>
+      </label>
+    </div>
+
+    <div class="tiles-grid-2">
+      <div class="setting-tile">
+        <div class="tile-top"><span class="tile-label">攻击抽取均值</span></div>
+        <div class="stepper" style="width:100%;justify-content:space-between;">
+          <button class="step-btn" onclick="stepRandomYiSangMean('attackWeightMean',-1)">−</button>
+          <input type="number" class="step-input" id="uRyAtkMean" min="-50" max="200" step="1" value="${ryCfg.attackWeightMean}" onchange="setRandomYiSangMean('attackWeightMean', +this.value)" />
+          <button class="step-btn" onclick="stepRandomYiSangMean('attackWeightMean',1)">+</button>
+        </div>
+      </div>
+
+      <div class="setting-tile">
+        <div class="tile-top"><span class="tile-label">守备抽取均值</span></div>
+        <div class="stepper" style="width:100%;justify-content:space-between;">
+          <button class="step-btn" onclick="stepRandomYiSangMean('defenseWeightMean',-1)">−</button>
+          <input type="number" class="step-input" id="uRyDefMean" min="-50" max="200" step="1" value="${ryCfg.defenseWeightMean}" onchange="setRandomYiSangMean('defenseWeightMean', +this.value)" />
+          <button class="step-btn" onclick="stepRandomYiSangMean('defenseWeightMean',1)">+</button>
+        </div>
+      </div>
+    </div>`;
+
   el.innerHTML = `
     <div class="inspector-head" style="padding-bottom:10px;">
       <div class="inspector-identity">
@@ -3332,7 +3391,8 @@ function renderUnitInspector() {
       </div>
     </div>
 
-    ${enemyOnlyHtml}`;
+    ${enemyOnlyHtml}
+    ${randomYiSangHtml}`;
 
   paintSliderTrack(document.getElementById('uSanityRng'));
 }
@@ -3436,6 +3496,35 @@ function setUnitBool(field, val) {
   u[field] = val;
   if (field === 'allowEgo' && val && (!u.egoChance || u.egoChance <= 0)) u.egoChance = 0.25;
   markDirty(true);
+}
+
+function setRandomYiSangField(field, val) {
+  const u = getActiveRoster()[state.selectedIndex];
+  if (!u || u.personalityId !== RANDOM_YISANG_ID) return;
+  u.randomYiSang = normalizeRandomYiSangConfig(u.randomYiSang);
+  u.randomYiSang[field] = val;
+  markDirty(true);
+  if (field === 'skillPoolScope') renderUnitInspector();
+}
+
+function setRandomYiSangMean(field, val) {
+  const u = getActiveRoster()[state.selectedIndex];
+  if (!u || u.personalityId !== RANDOM_YISANG_ID) return;
+  u.randomYiSang = normalizeRandomYiSangConfig(u.randomYiSang);
+  const fallback = field === 'defenseWeightMean' ? 15 : 20;
+  const clamped = Number.isFinite(val) ? clampFloat(val, -50, 200) : fallback;
+  u.randomYiSang[field] = clamped;
+  const inputId = field === 'defenseWeightMean' ? 'uRyDefMean' : 'uRyAtkMean';
+  const inputEl = document.getElementById(inputId);
+  if (inputEl) inputEl.value = String(clamped);
+  markDirty(true);
+}
+
+function stepRandomYiSangMean(field, delta) {
+  const u = getActiveRoster()[state.selectedIndex];
+  if (!u || u.personalityId !== RANDOM_YISANG_ID) return;
+  const cur = normalizeRandomYiSangConfig(u.randomYiSang)[field];
+  setRandomYiSangMean(field, cur + delta);
 }
 
 let formationDragUnitIdx = -1;
@@ -3963,21 +4052,27 @@ function pickIdentity(id) {
     const newChar = getIdentityMeta(id).characterId;
     u.personalityId = id;
     if (oldChar !== newChar) u.egos = [];
+    if (id === RANDOM_YISANG_ID) u.randomYiSang = normalizeRandomYiSangConfig(u.randomYiSang);
+    else delete u.randomYiSang;
     closeOverlays();
   } else {
     if (arr.length >= 12) return showToast('每方最多 12 名单位', true);
     if (isAllySide()) {
-      arr.push({
+      const unit = {
         personalityId: id, level: 65, syncLevel: 4, startSlots: 1, maxSlots: 0,
         initialSanity: 0, useGacksungIllust: true, formationSlot: -1, egos: []
-      });
+      };
+      if (id === RANDOM_YISANG_ID) unit.randomYiSang = normalizeRandomYiSangConfig(null);
+      arr.push(unit);
     } else {
-      arr.push({
+      const unit = {
         personalityId: id, level: 65, syncLevel: 4, startSlots: 1, maxSlots: 0,
         hpMultiplier: 1.0, initialSanity: 0, useGacksungIllust: true,
         aiMode: 'Vanilla', allowEgo: false, allowDefense: true,
         defenseChance: 0, egoChance: 0, formationSlot: -1, egos: []
-      });
+      };
+      if (id === RANDOM_YISANG_ID) unit.randomYiSang = normalizeRandomYiSangConfig(null);
+      arr.push(unit);
     }
     if (state.selectedIndex >= 0) state.selectedIndex = arr.length - 1;
     showToast(`已加入${isAllySide() ? '我方' : '敌方'}：${getIdentityMeta(id).title}`);

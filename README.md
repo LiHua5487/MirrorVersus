@@ -1,4 +1,4 @@
-# MirrorVersus (`v1.5.0`)
+# MirrorVersus (`v1.6.0`)
 
 支持自定义的罪人斗蛐蛐控制台 mod ，摆脱嫉妒大罪的石山代码，直接将原生 `BattleUnitModel_Player` 实例化到敌方阵营（集中遭遇战），通过动态 IL2CPP 虚表补丁规避 ICF 共享 thunk 陷阱，告别 `ShadowAbnormality_Jealousy` 异想体套壳与逐人格特判
 
