@@ -2427,6 +2427,7 @@ function normalizeRandomYiSangConfig(raw) {
   return {
     skillPoolScope: scope,
     youAreLiXiangEnabled: src.youAreLiXiangEnabled !== false,
+    includeModPersonalities: src.includeModPersonalities === true,
     attackWeightMean: Number.isFinite(atkRaw) ? clampFloat(atkRaw, -50, 200) : 20,
     defenseWeightMean: Number.isFinite(defRaw) ? clampFloat(defRaw, -50, 200) : 15
   };
@@ -3297,12 +3298,22 @@ function renderUnitInspector() {
       </div>
     </div>
 
-    <div class="setting-tile row-mode">
-      <span class="tile-label">你已李箱</span>
-      <label class="switch">
-        <input type="checkbox" ${ryCfg.youAreLiXiangEnabled ? 'checked' : ''} onchange="setRandomYiSangField('youAreLiXiangEnabled', this.checked)" />
-        <span class="switch-track"></span>
-      </label>
+    <div class="tiles-grid-2">
+      <div class="setting-tile row-mode">
+        <span class="tile-label">你已李箱</span>
+        <label class="switch">
+          <input type="checkbox" ${ryCfg.youAreLiXiangEnabled ? 'checked' : ''} onchange="setRandomYiSangField('youAreLiXiangEnabled', this.checked)" />
+          <span class="switch-track"></span>
+        </label>
+      </div>
+
+      <div class="setting-tile row-mode">
+        <span class="tile-label">包含模组人格</span>
+        <label class="switch">
+          <input type="checkbox" ${ryCfg.includeModPersonalities ? 'checked' : ''} onchange="setRandomYiSangField('includeModPersonalities', this.checked)" />
+          <span class="switch-track"></span>
+        </label>
+      </div>
     </div>
 
     <div class="tiles-grid-2">
