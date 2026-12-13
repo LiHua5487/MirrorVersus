@@ -260,6 +260,7 @@
       startSlots: 1,
       maxSlots: 0,
       hpMultiplier: 1.0,
+      hpOffset: 0,
       initialSanity: 0,
       useGacksungIllust: true,
       aiMode: 'Vanilla',

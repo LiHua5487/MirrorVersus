@@ -1178,6 +1178,17 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
 .ego-item:hover { transform: translateX(3px); border-color: rgba(139,108,232,0.45); box-shadow: 0 6px 16px rgba(24,46,82,0.08); }
 .ego-item.equipped { border-color: var(--prism-violet); background: rgba(139,108,232,0.08); }
 .ego-art-thumb { width: 68px; height: 48px; border-radius: 6px; object-fit: cover; background: #1d2739; flex-shrink: 0; }
+.ego-sync-bar { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
+.ego-sync-btn {
+  min-width: 24px; height: 22px; padding: 0 5px; border-radius: 4px;
+  border: 1px solid rgba(45,123,194,0.22); background: rgba(255,255,255,0.85);
+  color: var(--ink-muted); font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+  cursor: pointer; transition: all 0.14s ease;
+}
+.ego-sync-btn:hover { border-color: rgba(139,108,232,0.55); color: #5b3cc4; }
+.ego-sync-btn.active { border-color: var(--prism-violet); background: var(--prism-violet); color: #fff; }
+.ego-sync-btn.sync-v:not(.active) { border-color: rgba(214,158,46,0.45); color: #996d08; }
+.ego-sync-btn.sync-v.active { border-color: #c9971d; background: #c9971d; color: #fff; }
 .tier-tag { font-family: var(--font-mono); font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 4px; color: #fff; }
 .tier-tag.tier-ZAYIN { background: #2e9e5b; }
 .tier-tag.tier-TETH  { background: #2a7ed1; }
@@ -1861,6 +1872,17 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
           </div>
 
           <div class="tiles-grid-2">
+            <div class="setting-tile" title="默认 -45（高于 -45 时不会跌至 -45 触发恐慌/侵蚀）">
+              <div class="tile-top"><span class="tile-label">我方理智下限</span><span class="tile-val" id="valPlayerMinSan">-45</span></div>
+              <input type="range" id="rngPlayerMinSan" min="-45" max="45" step="1" oninput="updateRule('playerMinSanity', +this.value)" />
+            </div>
+            <div class="setting-tile" title="默认 -45（高于 -45 时不会跌至 -45 触发恐慌/侵蚀）">
+              <div class="tile-top"><span class="tile-label">敌方理智下限</span><span class="tile-val" id="valEnemyMinSan">-45</span></div>
+              <input type="range" id="rngEnemyMinSan" min="-45" max="45" step="1" oninput="updateRule('enemyMinSanity', +this.value)" />
+            </div>
+          </div>
+
+          <div class="tiles-grid-2">
             <div class="setting-tile row-mode">
               <div>
                 <div class="tile-label">槽位转移机制</div>
@@ -1947,18 +1969,6 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
                 <input type="number" class="step-input" id="numEnemyClash" min="-99" max="99" step="1" onchange="updateRule('enemyClashPower', clampInt(+this.value,-99,99))" />
                 <button type="button" class="step-btn" onclick="stepRule('enemyClashPower',1,-99,99)">+</button>
               </div>
-            </div>
-          </div>
-
-          <div class="setting-tile row-mode">
-            <div>
-              <div class="tile-label">敌方统一等级覆盖</div>
-              <div class="tile-sub" id="subEnemyLvOverride">0 = 原版</div>
-            </div>
-            <div class="stepper">
-              <button class="step-btn" onclick="stepRule('enemyLevelOverride',-5,0,999)">−</button>
-              <input type="number" class="step-input" id="numEnemyLvOverride" min="0" max="999" onchange="updateRule('enemyLevelOverride', clampInt(+this.value,0,999))" />
-              <button class="step-btn" onclick="stepRule('enemyLevelOverride',5,0,999)">+</button>
             </div>
           </div>
 
@@ -2442,6 +2452,7 @@ function toAllyUnit(u) {
     startSlots: start,
     maxSlots: maxS,
     hpMultiplier: (typeof u.hpMultiplier === 'number' && u.hpMultiplier > 0) ? u.hpMultiplier : 1.0,
+    hpOffset: clampInt(u.hpOffset || 0, -99999, 99999),
     initialSanity: clampInt(u.initialSanity || 0, -45, 45),
     useGacksungIllust: u.useGacksungIllust !== false,
     aiMode: normalizeAiMode(u.aiMode),
@@ -2465,6 +2476,7 @@ function toEnemyUnit(u) {
     startSlots: start,
     maxSlots: maxS,
     hpMultiplier: (typeof u.hpMultiplier === 'number' && u.hpMultiplier > 0) ? u.hpMultiplier : 1.0,
+    hpOffset: clampInt(u.hpOffset || 0, -99999, 99999),
     initialSanity: clampInt(u.initialSanity || 0, -45, 45),
     useGacksungIllust: u.useGacksungIllust !== false,
     aiMode: normalizeAiMode(u.aiMode),
@@ -3054,19 +3066,36 @@ function triSvg(kind) {
     : `<svg class="res-tri" viewBox="0 0 12 12"><polygon points="0.6,1.6 11.4,1.6 6,11.2" fill="#7c8799"/></svg>`;
 }
 
+const EGO_SYNC_ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+
+function getEgoMaxSync(meta) {
+  return clampInt(meta?.maxSyncLevel || 4, 1, 5);
+}
+
 function resolveUnitEgoSlots(u, charId) {
   const charEgos = state.egosByChar[String(charId)] || [];
   const slotMap = {};
   (u.egos || []).forEach(eq => {
     const meta = state.egoById.get(eq.egoId);
     if (meta && EGO_TIERS.includes(meta.egoType)) {
-      slotMap[meta.egoType] = { ego: meta, isImplicitDefault: false };
+      const maxS = getEgoMaxSync(meta);
+      slotMap[meta.egoType] = {
+        ego: meta,
+        syncLevel: clampInt(eq.syncLevel || maxS, 1, maxS),
+        isImplicitDefault: false
+      };
     }
   });
   // Implicit default ZAYIN when none explicitly selected
   if (!slotMap.ZAYIN) {
     const defZayin = charEgos.find(e => e.isDefault) || charEgos.find(e => e.egoType === 'ZAYIN');
-    if (defZayin) slotMap.ZAYIN = { ego: defZayin, isImplicitDefault: true };
+    if (defZayin) {
+      slotMap.ZAYIN = {
+        ego: defZayin,
+        syncLevel: getEgoMaxSync(defZayin),
+        isImplicitDefault: true
+      };
+    }
   }
   return slotMap;
 }
@@ -3159,7 +3188,8 @@ function renderRosterGallery() {
       const entry = slotMap[tier];
       if (entry?.ego) {
         const cls = entry.isImplicitDefault ? 'has-art is-default' : 'has-art';
-        const tip = `${tier} · ${entry.ego.name}${entry.isImplicitDefault ? '（默认）' : ''}`;
+        const syncRoman = EGO_SYNC_ROMAN[(entry.syncLevel || getEgoMaxSync(entry.ego)) - 1] || 'IV';
+        const tip = `${tier} · ${entry.ego.name} (${syncRoman}破)${entry.isImplicitDefault ? '（默认）' : ''}`;
         return `
           <div class="ego-slot-box ego-t-${tier} ${cls}" title="${esc(tip)}"
                onclick="event.stopPropagation(); openEgoModalForUnit(${idx}, '${tier}')">
@@ -3265,6 +3295,8 @@ function renderUnitInspector() {
   const startS = clampInt(u.startSlots || 1, 1, 7);
   const maxS = (typeof u.maxSlots === 'number' && u.maxSlots > 0) ? clampInt(Math.max(startS, u.maxSlots), 1, 7) : 0;
   const initSan = clampInt(u.initialSanity || 0, -45, 45);
+  const hpOff = clampInt(u.hpOffset || 0, -99999, 99999);
+  const hpOffTag = hpOff > 0 ? `+${hpOff}` : (hpOff < 0 ? `${hpOff}` : '');
   const enemyOnlyHtml = allyMode ? '' : `
     <div class="setting-tile">
       <div class="tile-top">
@@ -3392,36 +3424,63 @@ function renderUnitInspector() {
       </div>
     </div>
 
-    <div class="setting-tile">
-      <div class="tile-top">
-        <span class="tile-label">初始理智</span>
-        <input type="number" class="tile-num-input" id="uSanityNum" min="-45" max="45" step="1" value="${initSan}" title="点击直接输入（-45 ~ 45）" onfocus="this.select()" onchange="onUnitSanityInput(+this.value)" />
+    <div class="tiles-grid-2">
+      <div class="setting-tile" title="初始理智（-45 ~ 45）">
+        <div class="tile-top"><span class="tile-label">初始理智</span></div>
+        <div class="stepper" style="width:100%;justify-content:space-between;">
+          <button class="step-btn" onclick="stepUnitSanity(-5)">−</button>
+          <input type="number" class="step-input" id="uSanityNum" min="-45" max="45" step="1" value="${initSan}" onfocus="this.select()" onchange="onUnitSanityInput(+this.value)" />
+          <button class="step-btn" onclick="stepUnitSanity(5)">+</button>
+        </div>
       </div>
-      <div class="slider-row">
-        <input type="range" id="uSanityRng" min="-45" max="45" step="1" value="${initSan}" oninput="onUnitSanityInput(+this.value)" />
+
+      <div class="setting-tile" title="最终血量加减（先计算血量倍率，再加减此固定值）">
+        <div class="tile-top"><span class="tile-label">血量修改</span><span class="tile-val" id="uHpOffsetVal">${hpOffTag}</span></div>
+        <div class="stepper" style="width:100%;justify-content:space-between;">
+          <button class="step-btn" onclick="stepUnitHpOffset(-50)">−</button>
+          <input type="number" class="step-input" id="uHpOffset" min="-99999" max="99999" step="10" value="${hpOff}" onfocus="this.select()" onchange="onUnitHpOffsetInput(+this.value)" />
+          <button class="step-btn" onclick="stepUnitHpOffset(50)">+</button>
+        </div>
       </div>
     </div>
 
     ${enemyOnlyHtml}
     ${randomYiSangHtml}`;
-
-  paintSliderTrack(document.getElementById('uSanityRng'));
 }
 
-/* Smooth in-place unit updates (NEVER rebuild slider DOM while dragging!) */
+/* Smooth in-place unit updates */
 function onUnitSanityInput(val) {
   const u = getActiveRoster()[state.selectedIndex];
   if (!u) return;
   const clamped = Number.isFinite(val) ? clampInt(val, -45, 45) : (u.initialSanity || 0);
   u.initialSanity = clamped;
   const numEl = document.getElementById('uSanityNum');
-  const rngEl = document.getElementById('uSanityRng');
   if (numEl) numEl.value = String(clamped);
-  if (rngEl) {
-    rngEl.value = String(clamped);
-    paintSliderTrack(rngEl);
-  }
   markDirty(true);
+}
+
+function stepUnitSanity(delta) {
+  const u = getActiveRoster()[state.selectedIndex];
+  if (!u) return;
+  onUnitSanityInput((u.initialSanity || 0) + delta);
+}
+
+function onUnitHpOffsetInput(val) {
+  const u = getActiveRoster()[state.selectedIndex];
+  if (!u) return;
+  const clamped = Number.isFinite(val) ? clampInt(val, -99999, 99999) : (u.hpOffset || 0);
+  u.hpOffset = clamped;
+  const numEl = document.getElementById('uHpOffset');
+  if (numEl) numEl.value = String(clamped);
+  const valEl = document.getElementById('uHpOffsetVal');
+  if (valEl) valEl.textContent = clamped > 0 ? `+${clamped}` : (clamped < 0 ? `${clamped}` : '');
+  markDirty(true);
+}
+
+function stepUnitHpOffset(delta) {
+  const u = getActiveRoster()[state.selectedIndex];
+  if (!u) return;
+  onUnitHpOffsetInput((u.hpOffset || 0) + delta);
 }
 
 function setUnitNumeric(field, val) {
@@ -4071,14 +4130,14 @@ function pickIdentity(id) {
     if (isAllySide()) {
       const unit = {
         personalityId: id, level: 65, syncLevel: 4, startSlots: 1, maxSlots: 0,
-        initialSanity: 0, useGacksungIllust: true, formationSlot: -1, egos: []
+        hpMultiplier: 1.0, hpOffset: 0, initialSanity: 0, useGacksungIllust: true, formationSlot: -1, egos: []
       };
       if (id === RANDOM_YISANG_ID) unit.randomYiSang = normalizeRandomYiSangConfig(null);
       arr.push(unit);
     } else {
       const unit = {
         personalityId: id, level: 65, syncLevel: 4, startSlots: 1, maxSlots: 0,
-        hpMultiplier: 1.0, initialSanity: 0, useGacksungIllust: true,
+        hpMultiplier: 1.0, hpOffset: 0, initialSanity: 0, useGacksungIllust: true,
         aiMode: 'Vanilla', allowEgo: false, allowDefense: true,
         defenseChance: 0, egoChance: 0, formationSlot: -1, egos: []
       };
@@ -4130,9 +4189,20 @@ function renderEgoModalBody() {
     return;
   }
 
-  const eqSet = new Set((u.egos || []).map(x => x.egoId));
+  const eqMap = new Map((u.egos || []).map(x => [x.egoId, x]));
   listEl.innerHTML = filtered.map(e => {
-    const eq = eqSet.has(e.id);
+    const eqObj = eqMap.get(e.id);
+    const eq = !!eqObj;
+    const maxSync = getEgoMaxSync(e);
+    const curSync = eq ? clampInt(eqObj.syncLevel || maxSync, 1, maxSync) : maxSync;
+    const roman = EGO_SYNC_ROMAN[curSync - 1] || 'IV';
+    const syncBar = eq
+      ? `<div class="ego-sync-bar" onclick="event.stopPropagation()">${
+          Array.from({ length: maxSync }, (_, i) => i + 1).map(lv =>
+            `<button class="ego-sync-btn ${lv === 5 ? 'sync-v' : ''} ${curSync === lv ? 'active' : ''}" onclick="setUnitEgoSync(${e.id}, ${lv})">${EGO_SYNC_ROMAN[lv - 1]}</button>`
+          ).join('')
+        }</div>`
+      : '';
     return `
       <div class="ego-item ${eq ? 'equipped' : ''}" onclick="toggleUnitEgo(${e.id}, '${e.egoType}')">
         <img class="ego-art-thumb" src="/api/art/ego/${e.id}" loading="lazy" onerror="this.style.opacity='0'" />
@@ -4141,8 +4211,9 @@ function renderEgoModalBody() {
             <span class="tier-tag tier-${e.egoType}">${e.egoType}</span>
             <span style="font-size:14px;font-weight:800;color:var(--ink-deep);">${esc(e.name)}</span>
           </div>
-          <div style="font-size:11.5px;color:var(--ink-muted);margin-top:3px;font-family:var(--font-mono);">#${e.id} · IV${e.isDefault ? ' · 默认' : ''}</div>
+          <div style="font-size:11.5px;color:var(--ink-muted);margin-top:3px;font-family:var(--font-mono);">#${e.id} · ${roman}${e.isDefault ? ' · 默认' : ''}</div>
         </div>
+        ${syncBar}
         <span class="pill ${eq ? 'violet' : ''}">${eq ? '已装备' : '装备'}</span>
       </div>`;
   }).join('');
@@ -4161,8 +4232,21 @@ function toggleUnitEgo(egoId, tier) {
       const m = state.egoById.get(x.egoId);
       return !m || m.egoType !== tier;
     });
-    u.egos.push({ egoId, syncLevel: 4 });
+    const maxSync = getEgoMaxSync(state.egoById.get(egoId));
+    u.egos.push({ egoId, syncLevel: maxSync });
   }
+  markDirty(true);
+  renderEgoModalBody();
+  renderRosterGallery();
+}
+
+function setUnitEgoSync(egoId, syncLevel) {
+  const u = getActiveRoster()[state.selectedIndex];
+  if (!u || !Array.isArray(u.egos)) return;
+  const eqObj = u.egos.find(x => x.egoId === egoId);
+  if (!eqObj) return;
+  const maxSync = getEgoMaxSync(state.egoById.get(egoId));
+  eqObj.syncLevel = clampInt(syncLevel, 1, maxSync);
   markDirty(true);
   renderEgoModalBody();
   renderRosterGallery();
@@ -4382,6 +4466,24 @@ function renderRulesForm() {
   paintSliderTrack(rngESan);
   document.getElementById('valEnemySan').textContent = `${r.enemyMaxSanity}`;
 
+  const pMinSan = Number.isFinite(+r.playerMinSanity) ? clampInt(+r.playerMinSanity, -45, r.playerMaxSanity) : -45;
+  const eMinSan = Number.isFinite(+r.enemyMinSanity) ? clampInt(+r.enemyMinSanity, -45, r.enemyMaxSanity) : -45;
+  const rngPMinSan = document.getElementById('rngPlayerMinSan');
+  if (rngPMinSan) {
+    rngPMinSan.value = pMinSan;
+    paintSliderTrack(rngPMinSan);
+  }
+  const valPMinSan = document.getElementById('valPlayerMinSan');
+  if (valPMinSan) valPMinSan.textContent = `${pMinSan}`;
+
+  const rngEMinSan = document.getElementById('rngEnemyMinSan');
+  if (rngEMinSan) {
+    rngEMinSan.value = eMinSan;
+    paintSliderTrack(rngEMinSan);
+  }
+  const valEMinSan = document.getElementById('valEnemyMinSan');
+  if (valEMinSan) valEMinSan.textContent = `${eMinSan}`;
+
   document.getElementById('chkDeathSanity').checked = !!r.allowAllyDeathSanityLoss;
   document.getElementById('chkSlotTransfer').checked = !!r.slotTransfer;
   document.getElementById('chkSmartTargeting').checked = !!r.smartTargeting;
@@ -4405,9 +4507,6 @@ function renderRulesForm() {
   const numECl = document.getElementById('numEnemyClash');
   if (numECl) numECl.value = r.enemyClashPower || 0;
   document.getElementById('valEnemyClash').textContent = r.enemyClashPower > 0 ? `+${r.enemyClashPower}` : `${r.enemyClashPower || 0}`;
-
-  document.getElementById('numEnemyLvOverride').value = r.enemyLevelOverride;
-  document.getElementById('subEnemyLvOverride').textContent = r.enemyLevelOverride === 0 ? '0 = 原版' : `统一 Lv.${r.enemyLevelOverride}`;
 
   const rE = Number.isFinite(+r.resistEndure) ? +r.resistEndure : 0.5;
   const rN = Number.isFinite(+r.resistNormal) ? +r.resistNormal : 1.0;
@@ -4434,6 +4533,15 @@ function renderRulesForm() {
 
 function updateRule(key, val) {
   state.rules[key] = val;
+  if (key === 'playerMinSanity' && val > (state.rules.playerMaxSanity ?? 45)) {
+    state.rules.playerMaxSanity = clampInt(val, 0, 45);
+  } else if (key === 'playerMaxSanity' && val < (state.rules.playerMinSanity ?? -45)) {
+    state.rules.playerMinSanity = clampInt(val, -45, 45);
+  } else if (key === 'enemyMinSanity' && val > (state.rules.enemyMaxSanity ?? 45)) {
+    state.rules.enemyMaxSanity = clampInt(val, 0, 45);
+  } else if (key === 'enemyMaxSanity' && val < (state.rules.enemyMinSanity ?? -45)) {
+    state.rules.enemyMinSanity = clampInt(val, -45, 45);
+  }
   markDirty(true);
   renderRulesForm();
   if (key === 'maxParticipants' || key === 'enabled') {
