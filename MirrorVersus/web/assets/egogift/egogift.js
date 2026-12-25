@@ -250,7 +250,9 @@
   function setGiftUpgrade(side, giftId, level) {
     const entry = findEntry(side, giftId);
     if (!entry) return;
-    entry.upgradeLevel = Math.max(0, Math.min(2, level | 0));
+    const g = ui.giftMap.get(giftId);
+    const maxUp = g ? Math.max(0, Math.min(2, g.maxUpgrade || 0)) : 2;
+    entry.upgradeLevel = Math.max(0, Math.min(maxUp, level | 0));
     notifyDirty();
     renderEquippedPanel();
     if (ui.modalGiftId === giftId) {
@@ -589,8 +591,9 @@
       const id = Number(entry.giftId) || 0;
       const g = ui.giftMap.get(id);
       const tier = g?.tier || 1;
-      const lv = Math.max(0, Math.min(2, entry.upgradeLevel || 0));
-      const lvInfo = g ? getLevelData(g, Math.min(lv, g.maxUpgrade || 0)) : null;
+      const rawLv = Math.max(0, Math.min(2, entry.upgradeLevel || 0));
+      const lv = g ? Math.min(rawLv, Math.max(0, g.maxUpgrade || 0)) : rawLv;
+      const lvInfo = g ? getLevelData(g, lv) : null;
       const name = (lvInfo && lvInfo.name) || (g && g.name) || ('饰品 #' + id);
       const upTag = lv > 0 ? (lv >= 2 ? '++' : '+') : '';
       const tip = upTag ? (name + ' (' + upTag + ')') : name;

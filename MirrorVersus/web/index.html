@@ -140,10 +140,12 @@ body.gpu-saver * { backdrop-filter: none !important; -webkit-backdrop-filter: no
 .passive-cost-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 2px; }
 .passive-cost-row .seg-group { flex: 1; min-width: 112px; }
 .passive-cost-row .stepper { flex-shrink: 0; }
-.stagger-split { display: grid; grid-template-columns: minmax(0, 1fr) 88px; gap: 10px; align-items: stretch; margin-top: 2px; }
+.stagger-split { display: grid; gap: 7px; }
 .stagger-split .stepper { width: 100%; justify-content: space-between; }
+.stagger-split .step-input { min-width: 0; flex: 1; width: 0; }
 .stagger-split .stepper.dimmed { opacity: 0.45; }
 .stagger-all-btn {
+  min-height: 30px;
   border: 1px solid var(--tile-border); border-radius: 9px; background: rgba(255,255,255,0.72);
   font-family: var(--font-sans); font-size: 13px; font-weight: 800; color: var(--ink-soft);
   cursor: pointer; transition: all 0.16s var(--ease-out);
@@ -1495,6 +1497,59 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
   .vs-arena { grid-template-columns: 1fr; min-height: auto; }
 }
 
+/* Rule Split Button & Unit Inspector One-Click Sync Button */
+.tile-top-right { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.tile-val.split-val { display: inline-flex; align-items: center; gap: 3px; }
+.tile-val .v-b { color: var(--blue-deep); }
+.tile-val .v-r { color: var(--red-deep); }
+.tile-val .v-sep { color: var(--ink-soft); font-weight: 600; }
+
+.split-btn {
+  width: 24px; height: 24px; border-radius: 6px; padding: 0;
+  border: 1px solid rgba(45,123,194,0.20); background: rgba(255,255,255,0.78);
+  color: var(--ink-muted); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  transition: all 0.15s var(--ease-out);
+}
+.split-btn svg { width: 13px; height: 13px; display: block; }
+.split-btn:hover { background: #fff; color: var(--blue-deep); border-color: var(--blue-main); }
+.split-btn.active {
+  background: linear-gradient(90deg, rgba(45,123,194,0.16) 50%, rgba(198,48,78,0.16) 50%);
+  border-color: rgba(139,108,232,0.44);
+  color: var(--ink-deep);
+}
+
+.split-stack { display: flex; flex-direction: column; gap: 7px; }
+.split-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.side-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 9px; border-radius: 7px; border: 1px solid transparent;
+}
+.side-row.col { flex-direction: column; align-items: stretch; gap: 6px; }
+.side-row.blue { background: rgba(45,123,194,0.055); border-color: rgba(45,123,194,0.16); }
+.side-row.red  { background: rgba(198,48,78,0.05);   border-color: rgba(198,48,78,0.16); }
+.side-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; white-space: nowrap; flex-shrink: 0; }
+.side-tag.blue { color: var(--blue-deep); }
+.side-tag.red  { color: var(--red-deep); }
+.side-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.side-dot.blue { background: var(--blue-main); }
+.side-dot.red  { background: var(--red-main); }
+.stepper.full { width: 100%; justify-content: space-between; }
+.stepper.dimmed { opacity: 0.45; }
+.step-input.wide { flex: 1; min-width: 0; width: 42px; }
+
+.sync-field-btn {
+  width: 22px; height: 22px; border-radius: 5px; padding: 0;
+  border: 1px solid rgba(45,123,194,0.20); background: rgba(255,255,255,0.84);
+  color: var(--blue-deep); font-size: 12px; font-weight: 800; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  opacity: 0.72; transition: all 0.15s var(--ease-out);
+}
+.setting-tile:hover .sync-field-btn { opacity: 1; }
+.sync-field-btn:hover { background: var(--blue-main); color: #fff; border-color: var(--blue-main); transform: scale(1.06); }
+#tab-roster:not(.ally-theme) .sync-field-btn { color: var(--red-deep); border-color: rgba(198,48,78,0.22); }
+#tab-roster:not(.ally-theme) .sync-field-btn:hover { background: var(--red-main); color: #fff; border-color: var(--red-main); }
+
 /* Toast */
 .toast {
   position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(18px) scale(0.96);
@@ -1725,7 +1780,7 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
   <section class="view-pane" id="tab-rules">
     <div class="rules-hero">
       <div class="rules-hero-left">
-        <div class="rules-hero-group" id="ruleScopeGroup" title="关：仅对本 Mod 关卡生效&#10;开：对游戏内所有关卡生效">
+        <div class="rules-hero-group" id="ruleScopeGroup" title="关：仅对斗蛐蛐关卡「镜像演练场」生效&#10;开：对游戏内所有关卡生效">
           <label class="switch">
             <input type="checkbox" id="ruleAllStagesToggle" onchange="updateRule('applyToAllStages', this.checked)" />
             <span class="switch-track"></span>
@@ -1748,275 +1803,19 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
       <!-- Card 1: Resources & Coin Cap -->
       <div class="glass-panel">
         <div class="rule-card-title"><span class="accent-bar"></span>资源与硬币概率</div>
-        <div class="tiles-stack">
-          <div class="setting-tile row-mode">
-            <div>
-              <div class="tile-label">双方初始 E.G.O 资源</div>
-              <div class="tile-sub" id="subInitialEgo">0 = 原版</div>
-            </div>
-            <div class="stepper">
-              <button class="step-btn" onclick="stepRule('initialEgoResources',-1,0,99)">−</button>
-              <input type="number" class="step-input" id="numInitialEgo" min="0" max="99" onchange="updateRule('initialEgoResources', clampInt(+this.value,0,99))" />
-              <button class="step-btn" onclick="stepRule('initialEgoResources',1,0,99)">+</button>
-            </div>
-          </div>
-
-          <div class="setting-tile" title="增减：在原版需求上加减（0=原版）；固定：所有持有型被动统一设为该值（0=免资源）">
-            <div class="tile-top">
-              <span class="tile-label">持有型被动所需资源</span>
-              <span class="tile-val" id="valOwnedPassiveCost">固定 0（免资源）</span>
-            </div>
-            <div class="passive-cost-row">
-              <div class="seg-group">
-                <button type="button" class="seg-btn" id="btnOwnedModeDelta" onclick="setPassiveCostMode('owned','delta')">增减</button>
-                <button type="button" class="seg-btn" id="btnOwnedModeSet" onclick="setPassiveCostMode('owned','set')">固定</button>
-              </div>
-              <div class="stepper">
-                <button type="button" class="step-btn" onclick="stepPassiveCost('owned',-1)">−</button>
-                <input type="number" class="step-input" id="numOwnedPassiveCost" step="1" onchange="setPassiveCostVal('owned', +this.value)" />
-                <button type="button" class="step-btn" onclick="stepPassiveCost('owned',1)">+</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="setting-tile" title="增减：在原版需求上加减（0=原版）；固定：所有共鸣型被动统一设为该值（0=免共鸣）">
-            <div class="tile-top">
-              <span class="tile-label">共鸣型被动所需资源</span>
-              <span class="tile-val" id="valResPassiveCost">原版</span>
-            </div>
-            <div class="passive-cost-row">
-              <div class="seg-group">
-                <button type="button" class="seg-btn" id="btnResModeDelta" onclick="setPassiveCostMode('resonance','delta')">增减</button>
-                <button type="button" class="seg-btn" id="btnResModeSet" onclick="setPassiveCostMode('resonance','set')">固定</button>
-              </div>
-              <div class="stepper">
-                <button type="button" class="step-btn" onclick="stepPassiveCost('resonance',-1)">−</button>
-                <input type="number" class="step-input" id="numResPassiveCost" step="1" onchange="setPassiveCostVal('resonance', +this.value)" />
-                <button type="button" class="step-btn" onclick="stepPassiveCost('resonance',1)">+</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="setting-tile row-mode">
-            <div>
-              <div class="tile-label">使用 E.G.O 不消耗资源</div>
-            </div>
-            <label class="switch">
-              <input type="checkbox" id="chkFreeEgo" onchange="updateRule('freeEgoResources', this.checked)" />
-              <span class="switch-track"></span>
-            </label>
-          </div>
-
-          <div class="setting-tile">
-            <div class="tile-top">
-              <span class="tile-label-row">
-                <span class="tile-label">硬币正面概率上限</span>
-                <button type="button" class="help-q-btn" onclick="openCoinCapHelp(event)" title="查看说明">?</button>
-              </span>
-              <span class="tile-val" id="valCoinCap">5% – 95%</span>
-            </div>
-            <div class="slider-with-num">
-              <input type="range" id="rngCoinCap" min="50" max="95" step="1" oninput="updateRule('coinProbCapPercent', +this.value)" />
-              <span class="inline-pct-box">
-                <input type="number" id="numCoinCap" min="50" max="95" onchange="updateRule('coinProbCapPercent', clampInt(+this.value,50,95))" />%
-              </span>
-            </div>
-          </div>
-        </div>
+        <div class="tiles-stack" id="ruleCardResources"></div>
       </div>
 
       <!-- Card 2: Participants, Slots & Sanity -->
       <div class="glass-panel">
         <div class="rule-card-title"><span class="accent-bar violet"></span>人数、行动槽与理智</div>
-        <div class="tiles-stack">
-          <div class="setting-tile row-mode">
-            <div>
-              <div class="tile-label">双方最大在场人数</div>
-              <div class="tile-sub" id="subMaxPart">0 = 全部上场，超出按编号作后备</div>
-            </div>
-            <div class="stepper">
-              <button class="step-btn" onclick="stepRule('maxParticipants',-1,0,12)">−</button>
-              <input type="number" class="step-input" id="numMaxPart" min="0" max="12" onchange="updateRule('maxParticipants', clampInt(+this.value,0,12))" />
-              <button class="step-btn" onclick="stepRule('maxParticipants',1,0,12)">+</button>
-            </div>
-          </div>
-
-          <div class="tiles-grid-2">
-            <div class="setting-tile">
-              <div class="tile-top"><span class="tile-label">我方总行动槽上限</span><span class="tile-val" id="valPlayerSlots">不限</span></div>
-              <div class="stepper" style="width:100%;justify-content:space-between;">
-                <button class="step-btn" onclick="stepRule('playerSlots',-1,0,48)">−</button>
-                <input type="text" inputmode="numeric" class="step-input" id="numPlayerSlots" onchange="setTeamSlotCapInput('playerSlots', this.value)" />
-                <button class="step-btn" onclick="stepRule('playerSlots',1,0,48)">+</button>
-              </div>
-            </div>
-            <div class="setting-tile">
-              <div class="tile-top"><span class="tile-label">敌方总行动槽上限</span><span class="tile-val" id="valEnemySlots">不限</span></div>
-              <div class="stepper" style="width:100%;justify-content:space-between;">
-                <button class="step-btn" onclick="stepRule('enemySlots',-1,0,48)">−</button>
-                <input type="text" inputmode="numeric" class="step-input" id="numEnemySlots" onchange="setTeamSlotCapInput('enemySlots', this.value)" />
-                <button class="step-btn" onclick="stepRule('enemySlots',1,0,48)">+</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="tiles-grid-2">
-            <div class="setting-tile">
-              <div class="tile-top"><span class="tile-label">我方理智上限</span><span class="tile-val" id="valPlayerSan">45</span></div>
-              <input type="range" id="rngPlayerSan" min="0" max="45" step="1" oninput="updateRule('playerMaxSanity', +this.value)" />
-            </div>
-            <div class="setting-tile">
-              <div class="tile-top"><span class="tile-label">敌方理智上限</span><span class="tile-val" id="valEnemySan">45</span></div>
-              <input type="range" id="rngEnemySan" min="0" max="45" step="1" oninput="updateRule('enemyMaxSanity', +this.value)" />
-            </div>
-          </div>
-
-          <div class="tiles-grid-2">
-            <div class="setting-tile" title="默认 -45（高于 -45 时不会跌至 -45 触发恐慌/侵蚀）">
-              <div class="tile-top"><span class="tile-label">我方理智下限</span><span class="tile-val" id="valPlayerMinSan">-45</span></div>
-              <input type="range" id="rngPlayerMinSan" min="-45" max="45" step="1" oninput="updateRule('playerMinSanity', +this.value)" />
-            </div>
-            <div class="setting-tile" title="默认 -45（高于 -45 时不会跌至 -45 触发恐慌/侵蚀）">
-              <div class="tile-top"><span class="tile-label">敌方理智下限</span><span class="tile-val" id="valEnemyMinSan">-45</span></div>
-              <input type="range" id="rngEnemyMinSan" min="-45" max="45" step="1" oninput="updateRule('enemyMinSanity', +this.value)" />
-            </div>
-          </div>
-
-          <div class="tiles-grid-2">
-            <div class="setting-tile row-mode">
-              <div>
-                <div class="tile-label">槽位转移机制</div>
-                <div class="tile-sub">减员且无后备时槽位由队友继承</div>
-              </div>
-              <label class="switch">
-                <input type="checkbox" id="chkSlotTransfer" onchange="updateRule('slotTransfer', this.checked)" />
-                <span class="switch-track"></span>
-              </label>
-            </div>
-            <div class="setting-tile row-mode">
-              <div>
-                <div class="tile-label">回合自动加槽</div>
-                <div class="tile-sub">按单位上限逐回合增槽</div>
-              </div>
-              <label class="switch">
-                <input type="checkbox" id="chkSlotGrowth" onchange="updateConfig('enableSlotGrowthPerRound', this.checked)" />
-                <span class="switch-track"></span>
-              </label>
-            </div>
-          </div>
-
-          <div class="tiles-grid-2">
-            <div class="setting-tile row-mode">
-              <div class="tile-label">队友阵亡降理智</div>
-              <label class="switch">
-                <input type="checkbox" id="chkDeathSanity" onchange="updateRule('allowAllyDeathSanityLoss', this.checked)" />
-                <span class="switch-track"></span>
-              </label>
-            </div>
-            <div class="setting-tile row-mode">
-              <div>
-                <div class="tile-label-row">
-                  <span class="tile-label">双方索敌优化</span>
-                  <button type="button" class="help-q-btn" onclick="openSmartTargetHelp(event)" title="查看具体规则">?</button>
-                </div>
-                <div class="tile-sub">高拼点率 · 防集火 · 防残血溢出</div>
-              </div>
-              <label class="switch">
-                <input type="checkbox" id="chkSmartTargeting" onchange="updateRule('smartTargeting', this.checked)" />
-                <span class="switch-track"></span>
-              </label>
-            </div>
-          </div>
-        </div>
+        <div class="tiles-stack" id="ruleCardSlotsSanity"></div>
       </div>
 
       <!-- Card 3: Strength & Multipliers -->
       <div class="glass-panel">
         <div class="rule-card-title"><span class="accent-bar rose"></span>血量、威力与抗性</div>
-        <div class="tiles-stack">
-          <div class="tiles-grid-2">
-            <div class="setting-tile">
-              <div class="tile-top"><span class="tile-label">我方血量倍率</span><span class="tile-val" id="valPlayerHp">1x</span></div>
-              <div class="stepper" style="width:100%;justify-content:space-between;">
-                <button class="step-btn" onclick="stepRuleFloat('playerHpMultiplier',-0.1,0.1,20)">−</button>
-                <input type="number" class="step-input" id="numPlayerHp" min="0.1" max="20" step="0.1" onchange="updateRule('playerHpMultiplier', clampFloat(+this.value,0.1,20))" />
-                <button class="step-btn" onclick="stepRuleFloat('playerHpMultiplier',0.1,0.1,20)">+</button>
-              </div>
-            </div>
-            <div class="setting-tile">
-              <div class="tile-top"><span class="tile-label">敌方血量倍率</span><span class="tile-val" id="valEnemyHp">1x</span></div>
-              <div class="stepper" style="width:100%;justify-content:space-between;">
-                <button class="step-btn" onclick="stepRuleFloat('enemyHpMultiplier',-0.1,0.1,20)">−</button>
-                <input type="number" class="step-input" id="numEnemyHp" min="0.1" max="20" step="0.1" onchange="updateRule('enemyHpMultiplier', clampFloat(+this.value,0.1,20))" />
-                <button class="step-btn" onclick="stepRuleFloat('enemyHpMultiplier',0.1,0.1,20)">+</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="tiles-grid-2">
-            <div class="setting-tile" title="范围 -99 ~ +99（拼点威力提升/降低层数上限）">
-              <div class="tile-top"><span class="tile-label">我方拼点威力</span><span class="tile-val" id="valPlayerClash">0</span></div>
-              <div class="stepper" style="width:100%;justify-content:space-between;">
-                <button type="button" class="step-btn" onclick="stepRule('playerClashPower',-1,-99,99)">−</button>
-                <input type="number" class="step-input" id="numPlayerClash" min="-99" max="99" step="1" onchange="updateRule('playerClashPower', clampInt(+this.value,-99,99))" />
-                <button type="button" class="step-btn" onclick="stepRule('playerClashPower',1,-99,99)">+</button>
-              </div>
-            </div>
-            <div class="setting-tile" title="范围 -99 ~ +99（拼点威力提升/降低层数上限）">
-              <div class="tile-top"><span class="tile-label">敌方拼点威力</span><span class="tile-val" id="valEnemyClash">0</span></div>
-              <div class="stepper" style="width:100%;justify-content:space-between;">
-                <button type="button" class="step-btn" onclick="stepRule('enemyClashPower',-1,-99,99)">−</button>
-                <input type="number" class="step-input" id="numEnemyClash" min="-99" max="99" step="1" onchange="updateRule('enemyClashPower', clampInt(+this.value,-99,99))" />
-                <button type="button" class="step-btn" onclick="stepRule('enemyClashPower',1,-99,99)">+</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="setting-tile" title="物理与罪孽抗性系数（默认 0.5 / 1.0 / 2.0）">
-            <div class="tile-top">
-              <span class="tile-label">抗性系数</span>
-              <span class="tile-val" id="valResistSummary">原版 (0.5 / 1 / 2)</span>
-            </div>
-            <div class="resist-row">
-              <div class="resist-cell">
-                <div class="resist-cell-head endure"><span>耐性</span><span>0.5</span></div>
-                <div class="stepper">
-                  <button type="button" class="step-btn" onclick="stepResist('resistEndure',-0.25)">−</button>
-                  <input type="number" class="step-input" id="numResistEndure" min="0.05" max="5" step="any" onchange="updateRule('resistEndure', clampResist(+this.value, 0.5))" />
-                  <button type="button" class="step-btn" onclick="stepResist('resistEndure',0.25)">+</button>
-                </div>
-              </div>
-              <div class="resist-cell">
-                <div class="resist-cell-head normal"><span>一般</span><span>1.0</span></div>
-                <div class="stepper">
-                  <button type="button" class="step-btn" onclick="stepResist('resistNormal',-0.25)">−</button>
-                  <input type="number" class="step-input" id="numResistNormal" min="0.05" max="5" step="any" onchange="updateRule('resistNormal', clampResist(+this.value, 1.0))" />
-                  <button type="button" class="step-btn" onclick="stepResist('resistNormal',0.25)">+</button>
-                </div>
-              </div>
-              <div class="resist-cell">
-                <div class="resist-cell-head weak"><span>脆弱</span><span>2.0</span></div>
-                <div class="stepper">
-                  <button type="button" class="step-btn" onclick="stepResist('resistWeak',-0.25)">−</button>
-                  <input type="number" class="step-input" id="numResistWeak" min="0.05" max="5" step="any" onchange="updateRule('resistWeak', clampResist(+this.value, 2.0))" />
-                  <button type="button" class="step-btn" onclick="stepResist('resistWeak',0.25)">+</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="setting-tile">
-            <div class="tile-top"><span class="tile-label">双方移除混乱条</span><span class="tile-val" id="valRemoveStagger">原版</span></div>
-            <div class="stagger-split">
-              <div class="stepper" id="staggerNumStepper">
-                <button type="button" class="step-btn" onclick="stepRemoveStagger(-1)">−</button>
-                <input type="number" class="step-input" id="numRemoveStagger" min="0" max="99" step="1" onchange="setRemoveStaggerNum(+this.value)" />
-                <button type="button" class="step-btn" onclick="stepRemoveStagger(1)">+</button>
-              </div>
-              <button type="button" class="stagger-all-btn" id="btnRemoveStaggerAll" onclick="toggleRemoveStaggerAll()">全部</button>
-            </div>
-          </div>
-        </div>
+        <div class="tiles-stack" id="ruleCardCombat"></div>
       </div>
     </div>
   </section>
@@ -2041,6 +1840,8 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
               <button class="chip-btn" data-val="11031" onclick="setSceneQuick('mapStageLabel','11031')">11031</button>
               <button class="chip-btn" data-val="11036" onclick="setSceneQuick('mapStageLabel','11036')">11036</button>
               <button class="chip-btn" data-val="11041" onclick="setSceneQuick('mapStageLabel','11041')">11041</button>
+              <button class="chip-btn" data-val="8895020" onclick="setSceneQuick('mapStageLabel','8895020')">镜世界箱李</button>
+              <button class="chip-btn" data-val="8831040" onclick="setSceneQuick('mapStageLabel','8831040')">魔女审判庭</button>
             </div>
             <div class="stage-preview-box" id="stagePreviewBox">
               <img class="stage-preview-img" id="stagePreviewImg" style="opacity:0;" alt="关卡背景预览" />
@@ -2318,6 +2119,69 @@ const STANDARD_FORMATION_PTS = [
   [24, 50], [43, 50], [63, 50], [82, 50]
 ];
 
+const SCENE_LINKED_FORMATIONS = {
+  '8895020': {
+    name: '镜世界箱李',
+    allyId: 8895021,
+    enemyId: 8895022,
+    allyPts: [
+      [84, 26], [78, 74], [64, 26], [58, 74],
+      [43, 26], [37, 74], [24, 26], [18, 74],
+      [75, 50], [55, 50], [34, 50], [16, 50]
+    ],
+    enemyPts: [
+      [18, 50], [38, 26], [38, 74], [62, 26], [62, 74], [84, 50],
+      [18, 50], [38, 26], [38, 74], [62, 26], [62, 74], [84, 50]
+    ]
+  },
+  '8831040': {
+    name: '魔女审判庭',
+    allyId: 8831041,
+    enemyId: 8831042,
+    allyPts: [
+      [56, 30], [34, 50], [82, 18], [24, 76],
+      [56, 30], [34, 50], [82, 18], [24, 76],
+      [56, 30], [34, 50], [82, 18], [24, 76]
+    ],
+    enemyPts: [
+      [44, 30], [66, 50], [18, 18], [76, 76],
+      [44, 30], [66, 50], [18, 18], [76, 76],
+      [44, 30], [66, 50], [18, 18], [76, 76]
+    ]
+  }
+};
+
+function getLinkedFormation(side = state.editingSide) {
+  const s = state.config?.scene;
+  if (!s) return null;
+  const posId = side === 'ally' ? Number(s.allyPositionId || 0) : Number(s.enemyPositionId || 0);
+  for (const cfg of Object.values(SCENE_LINKED_FORMATIONS)) {
+    if ((side === 'ally' && posId === cfg.allyId) || (side === 'enemy' && posId === cfg.enemyId)) {
+      return { name: cfg.name, pts: side === 'ally' ? cfg.allyPts : cfg.enemyPts };
+    }
+  }
+  return null;
+}
+
+function syncSceneLinkedPositions(mapLabel, notify = false) {
+  if (!state.config) return;
+  state.config.scene = state.config.scene || {};
+  const key = String(mapLabel || '').trim();
+  const linked = SCENE_LINKED_FORMATIONS[key] || null;
+  const nextAlly = linked ? linked.allyId : 0;
+  const nextEnemy = linked ? linked.enemyId : 0;
+  const changed = (state.config.scene.allyPositionId || 0) !== nextAlly || (state.config.scene.enemyPositionId || 0) !== nextEnemy;
+  state.config.scene.allyPositionId = nextAlly;
+  state.config.scene.enemyPositionId = nextEnemy;
+  if (changed) {
+    renderFormationPreview();
+    if (isDualFormationModalOpen()) renderDualFormationModal();
+    if (notify) {
+      showToast(linked ? `已联动「${linked.name}」专属站位` : '已恢复默认站位');
+    }
+  }
+}
+
 let state = {
   config: null,
   rules: null,
@@ -2359,6 +2223,7 @@ function paintSliderTrack(input) {
 let autoSaveTimer = null;
 let saveInFlight = false;
 let pendingAutoSave = false;
+let dirtyRevision = 0;
 
 function setSaveStatus(mode, text) {
   const el = document.getElementById('dirtyIndicator');
@@ -2382,9 +2247,12 @@ function markDirty(flag = true) {
   const saveBtn = document.getElementById('saveBtn');
   if (saveBtn) saveBtn.classList.toggle('dirty', flag);
   if (flag) {
+    dirtyRevision++;
+    if (saveInFlight) pendingAutoSave = true;
     setSaveStatus('pending', '待保存');
     scheduleAutoSave();
   } else {
+    pendingAutoSave = false;
     clearTimeout(autoSaveTimer);
     setSaveStatus('saved', '已保存');
   }
@@ -2406,14 +2274,23 @@ function getActiveRoster(side = state.editingSide) {
   return side === 'ally' ? state.config.allies : state.config.enemies;
 }
 function isAllySide() { return state.editingSide === 'ally'; }
-function getSideMaxActive() {
-  return (state.rules && state.rules.enabled && state.rules.maxParticipants > 0)
-    ? state.rules.maxParticipants
+function getSideMaxActive(side = state.editingSide) {
+  const sideOverride = side === 'enemy' ? (state.config?.enemyMaxActive || 0) : (state.config?.allyMaxActive || 0);
+  const ruleCap = (state.rules && state.rules.enabled)
+    ? (side === 'enemy' ? (state.rules.enemyMaxParticipants || 0) : (state.rules.maxParticipants || 0))
     : 0;
+  if (ruleCap <= 0) return sideOverride > 0 ? sideOverride : 0;
+  return sideOverride > 0 ? Math.min(sideOverride, ruleCap) : ruleCap;
+}
+function isSlotGrowthEnabledForSide(side = state.editingSide) {
+  if (state.rules && state.rules.enabled) {
+    return side === 'enemy' ? !!state.rules.enemySlotGrowth : !!state.rules.playerSlotGrowth;
+  }
+  return false;
 }
 function getEffectiveActiveCount(side = state.editingSide) {
   const list = getActiveRoster(side);
-  const cap = getSideMaxActive();
+  const cap = getSideMaxActive(side);
   return cap > 0 ? Math.min(list.length, cap) : list.length;
 }
 function getActivePresetName(side = state.editingSide) {
@@ -2589,10 +2466,12 @@ function swapBothSides() {
   state.config.allyEgoGiftsEnabled = state.config.enemyEgoGiftsEnabled !== false;
   state.config.enemyEgoGiftsEnabled = tmpGiftsOn;
 
+  const swappedRuleCount = swapPerSideRules();
+
   state.selectedIndex = -1;
   markDirty(true);
   renderAll();
-  showToast('已互换我方与敌方编队及站位配置');
+  showToast(swappedRuleCount > 0 ? `已互换双方编队及 ${swappedRuleCount} 项分边规则` : '已互换我方与敌方编队及站位配置');
 }
 
 let isLaunchingBattle = false;
@@ -2720,7 +2599,7 @@ async function launchBattleFromWeb() {
       return;
     }
     if (data.config) state.config = data.config;
-    if (data.rules) state.rules = data.rules;
+    if (data.rules) state.rules = normalizeLoadedRules(data.rules);
     markDirty(false);
     renderAll();
     showToast(data.message || '已启动战斗并切至游戏窗口！');
@@ -2740,7 +2619,7 @@ function renderVsSideGrid(side) {
   if (!gridEl) return;
 
   const list = getActiveRoster(side);
-  const maxActive = getSideMaxActive();
+  const maxActive = getSideMaxActive(side);
   const activeCnt = getEffectiveActiveCount(side);
   const backupCnt = Math.max(0, list.length - activeCnt);
 
@@ -2845,37 +2724,36 @@ function renderVsArena() {
       rPills.innerHTML = `<span class="pill">全原版规则</span>`;
     } else {
       const tags = [];
-      if (r.maxParticipants > 0) tags.push(`<span class="pill">最大在场 ${r.maxParticipants}人</span>`);
-      if (r.playerSlots > 0 && r.enemySlots > 0) tags.push(`<span class="pill">总槽上限 ${r.playerSlots}/${r.enemySlots}</span>`);
-      else if (r.playerSlots > 0) tags.push(`<span class="pill">我方总槽≤${r.playerSlots}</span>`);
-      else if (r.enemySlots > 0) tags.push(`<span class="pill rose">敌方总槽≤${r.enemySlots}</span>`);
+      const pushDual = (ruleId, title, fmt, cls = '') => {
+        if (!isRuleGroupModified(r, ruleId)) return;
+        const pair = getRulePair(r, ruleId);
+        const valTxt = isRuleGroupAsymmetric(r, ruleId) ? `${fmt(pair.b)}/${fmt(pair.r)}` : `${fmt(pair.b)}`;
+        tags.push(`<span class="pill${cls ? ' ' + cls : ''}">${title} ${valTxt}</span>`);
+      };
+      pushDual('maxParticipants', '最大在场', v => v === 0 ? '全' : `${v}人`);
+      pushDual('teamSlots', '总槽上限', v => v === 0 ? '∞' : `${v}`);
       if (r.smartTargeting) tags.push(`<span class="pill emerald">索敌优化</span>`);
-      if (r.slotTransfer) tags.push(`<span class="pill violet">槽位转移</span>`);
-      if (r.enemyRemoveStagger < 0) tags.push(`<span class="pill rose">移混乱-全部</span>`);
-      else if (r.enemyRemoveStagger > 0) tags.push(`<span class="pill rose">移混乱-${r.enemyRemoveStagger}</span>`);
-      if (r.initialEgoResources > 0) tags.push(`<span class="pill">初始资源 ${r.initialEgoResources}</span>`);
-      const ownedTag = formatPassiveCostPill('持有被动', r.ownedPassiveCostMode, r.ownedPassiveCostValue, r.passiveRequiresResources === false);
-      const resTag = formatPassiveCostPill('共鸣被动', r.resonancePassiveCostMode, r.resonancePassiveCostValue, r.passiveRequiresResonanceResources === false);
-      if (ownedTag) tags.push(`<span class="pill">${ownedTag}</span>`);
-      if (resTag) tags.push(`<span class="pill">${resTag}</span>`);
-      if (r.playerClashPower || r.enemyClashPower) {
-        const pC = r.playerClashPower > 0 ? `+${r.playerClashPower}` : `${r.playerClashPower || 0}`;
-        const eC = r.enemyClashPower > 0 ? `+${r.enemyClashPower}` : `${r.enemyClashPower || 0}`;
-        tags.push(`<span class="pill amber">拼点 ${pC}/${eC}</span>`);
-      }
-      if (r.freeEgoResources) tags.push(`<span class="pill">免耗E.G.O</span>`);
-      const rE = Number.isFinite(+r.resistEndure) ? +r.resistEndure : 0.5;
-      const rN = Number.isFinite(+r.resistNormal) ? +r.resistNormal : 1.0;
-      const rW = Number.isFinite(+r.resistWeak) ? +r.resistWeak : 2.0;
-      if (Math.abs(rE - 0.5) > 0.001 || Math.abs(rN - 1.0) > 0.001 || Math.abs(rW - 2.0) > 0.001) {
-        tags.push(`<span class="pill rose">抗性 ${rE}/${rN}/${rW}</span>`);
-      }
+      pushDual('slotTransfer', '槽位转移', v => v ? '开' : '关', 'violet');
+      pushDual('slotGrowth', '回合加槽', v => v ? '开' : '关', 'violet');
+      pushDual('removeStagger', '移除混乱条', v => v < 0 ? '全部' : (v === 0 ? '0' : `-${v}`));
+      pushDual('initialEgo', '初始资源', v => v);
+      pushDual('ownedPassive', '持有被动', st => formatPassiveCostShort(st, '免资源'));
+      pushDual('resPassive', '共鸣被动', st => formatPassiveCostShort(st, '免共鸣'));
+      pushDual('clashPower', '拼点', v => v > 0 ? `+${v}` : `${v}`, 'amber');
+      pushDual('freeEgo', '免耗E.G.O', v => v ? '开' : '关');
+      pushDual('resist', '抗性', st => `${st.e}/${st.n}/${st.w}`, 'rose');
       if (r.coinProbCapPercent && r.coinProbCapPercent < 95) {
         const floor = 100 - r.coinProbCapPercent;
         tags.push(`<span class="pill amber">硬币 ${floor}%~${r.coinProbCapPercent}%</span>`);
       }
-      if (!r.allowAllyDeathSanityLoss) tags.push(`<span class="pill">阵亡不降理智</span>`);
-      if (r.playerHpMultiplier !== 1 || r.enemyHpMultiplier !== 1) tags.push(`<span class="pill">血量 ${r.playerHpMultiplier}x/${r.enemyHpMultiplier}x</span>`);
+      if (!r.allowAllyDeathSanityLoss || !r.enemyAllowAllyDeathSanityLoss) {
+        if (!!r.allowAllyDeathSanityLoss !== !!r.enemyAllowAllyDeathSanityLoss) {
+          tags.push(`<span class="pill">阵亡降理智 ${r.allowAllyDeathSanityLoss ? '开' : '关'}/${r.enemyAllowAllyDeathSanityLoss ? '开' : '关'}</span>`);
+        } else {
+          tags.push(`<span class="pill">阵亡不降理智</span>`);
+        }
+      }
+      pushDual('hpMult', '血量', v => `${v}x`);
       if (!tags.length) tags.push(`<span class="pill">标准数值</span>`);
       rPills.innerHTML = tags.join('');
     }
@@ -2916,7 +2794,7 @@ async function init() {
     state.config = data.config;
     if (!Array.isArray(state.config.allies)) state.config.allies = [];
     if (!Array.isArray(state.config.enemies)) state.config.enemies = [];
-    state.rules = data.rules;
+    state.rules = normalizeLoadedRules(data.rules);
     state.presets = data.presets || [];
     state.presetDetails = data.presetDetails || [];
     state.catalogStatus = data.catalogStatus || state.catalogStatus;
@@ -3134,10 +3012,10 @@ function renderResistRows(meta, slotMap) {
 
 // ================= TAB 1 RENDER =================
 
-function formatCardStatHtml(u) {
+function formatCardStatHtml(u, side = state.editingSide) {
   const roman = ['I', 'II', 'III', 'IV'][Math.max(0, Math.min(3, (u.syncLevel || 4) - 1))];
   const startS = clampInt(u.startSlots || 1, 1, 7);
-  const growthOn = !!state.config?.enableSlotGrowthPerRound;
+  const growthOn = isSlotGrowthEnabledForSide(side);
   let slotTxt;
   if (!growthOn) {
     slotTxt = `${startS}槽`;
@@ -3297,13 +3175,17 @@ function renderUnitInspector() {
   const initSan = clampInt(u.initialSanity || 0, -45, 45);
   const hpOff = clampInt(u.hpOffset || 0, -99999, 99999);
   const hpOffTag = hpOff > 0 ? `+${hpOff}` : (hpOff < 0 ? `${hpOff}` : '');
+  const syncBtn = (field, label) => `<button type="button" class="sync-field-btn" title="一键应用「${label}」到全队" onclick="syncUnitFieldToAll('${field}')">⇉</button>`;
   const enemyOnlyHtml = allyMode ? '' : `
     <div class="setting-tile">
       <div class="tile-top">
         <span class="tile-label">AI 策略</span>
-        ${(normalizeAiMode(u.aiMode) === 'DisadvantageDefense' || normalizeAiMode(u.aiMode) === 'Skill1DisadvantageDefense')
-          ? `<span class="pill violet">按 P 自动刷新</span>`
-          : ''}
+        <span class="tile-top-right">
+          ${(normalizeAiMode(u.aiMode) === 'DisadvantageDefense' || normalizeAiMode(u.aiMode) === 'Skill1DisadvantageDefense')
+            ? `<span class="pill violet">按 P 自动刷新</span>`
+            : ''}
+          ${syncBtn('aiMode', 'AI 策略')}
+        </span>
       </div>
       <div class="seg-group" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;">
         ${AI_MODES.map(m => `<button class="seg-btn ${normalizeAiMode(u.aiMode)===m.id?'active':''}" onclick="setUnitSeg('aiMode','${m.id}')">${m.label}</button>`).join('')}
@@ -3315,10 +3197,13 @@ function renderUnitInspector() {
 
     <div class="setting-tile row-mode">
       <span class="tile-label">允许 AI 使用 E.G.O</span>
-      <label class="switch">
-        <input type="checkbox" ${u.allowEgo ? 'checked' : ''} onchange="setUnitBool('allowEgo', this.checked)" />
-        <span class="switch-track"></span>
-      </label>
+      <span class="tile-top-right">
+        <label class="switch">
+          <input type="checkbox" ${u.allowEgo ? 'checked' : ''} onchange="setUnitBool('allowEgo', this.checked)" />
+          <span class="switch-track"></span>
+        </label>
+        ${syncBtn('allowEgo', '允许 AI 使用 E.G.O')}
+      </span>
     </div>`;
 
   const ryCfg = u.personalityId === RANDOM_YISANG_ID ? normalizeRandomYiSangConfig(u.randomYiSang) : null;
@@ -3383,12 +3268,11 @@ function renderUnitInspector() {
     <div class="inspector-actions-row">
       <button class="btn btn-ghost" style="flex:1;padding:6px 10px;font-size:12px;" onclick="openPicker('replace')">更换人格</button>
       <button class="btn btn-ghost" style="flex:1;padding:6px 10px;font-size:12px;" onclick="openEgoModalForUnit(${state.selectedIndex}, 'ALL')">配置 E.G.O</button>
-      <button class="btn btn-ghost" style="flex:1;padding:6px 10px;font-size:12px;" onclick="syncLevelToAll()">同步全队等级</button>
     </div>
 
     <div class="tiles-grid-2">
       <div class="setting-tile">
-        <div class="tile-top"><span class="tile-label">等级</span></div>
+        <div class="tile-top"><span class="tile-label">等级</span>${syncBtn('level', '等级')}</div>
         <div class="stepper" style="width:100%;justify-content:space-between;">
           <button class="step-btn" onclick="stepUnit('level',-5,1,999)">−</button>
           <input type="number" class="step-input" id="uLevel" min="1" max="999" value="${u.level || 60}" onchange="setUnitNumeric('level', clampInt(+this.value,1,999))" />
@@ -3397,7 +3281,7 @@ function renderUnitInspector() {
       </div>
 
       <div class="setting-tile">
-        <div class="tile-top"><span class="tile-label">同步阶数</span></div>
+        <div class="tile-top"><span class="tile-label">同步阶数</span>${syncBtn('syncLevel', '同步阶数')}</div>
         <div class="seg-group">
           ${[1,2,3,4].map(n => `<button class="seg-btn ${(u.syncLevel||4)===n?'active':''}" style="padding:5px 2px;" onclick="setUnitSeg('syncLevel',${n})">${['I','II','III','IV'][n-1]}</button>`).join('')}
         </div>
@@ -3406,7 +3290,7 @@ function renderUnitInspector() {
 
     <div class="tiles-grid-2">
       <div class="setting-tile">
-        <div class="tile-top"><span class="tile-label">初始行动槽</span></div>
+        <div class="tile-top"><span class="tile-label">初始行动槽</span>${syncBtn('startSlots', '初始行动槽')}</div>
         <div class="stepper" style="width:100%;justify-content:space-between;">
           <button class="step-btn" onclick="stepUnitSlots(-1,0)">−</button>
           <input type="number" class="step-input" id="uStartSlots" min="1" max="7" value="${startS}" onchange="setUnitSlots(clampInt(+this.value,1,7), null)" />
@@ -3415,7 +3299,7 @@ function renderUnitInspector() {
       </div>
 
       <div class="setting-tile">
-        <div class="tile-top"><span class="tile-label">最大行动槽</span></div>
+        <div class="tile-top"><span class="tile-label">最大行动槽</span>${syncBtn('maxSlots', '最大行动槽')}</div>
         <div class="stepper" style="width:100%;justify-content:space-between;">
           <button class="step-btn" onclick="stepUnitSlots(0,-1)" title="减至最低为不设限">−</button>
           <span class="step-val-lbl" id="uMaxSlotsLbl" style="flex:1;text-align:center;font-family:var(--font-mono);font-size:13.5px;font-weight:800;color:${maxS === 0 ? 'var(--blue-deep)' : 'var(--ink-deep)'};">${maxS === 0 ? '不限' : maxS}</span>
@@ -3426,7 +3310,7 @@ function renderUnitInspector() {
 
     <div class="tiles-grid-2">
       <div class="setting-tile" title="初始理智（-45 ~ 45）">
-        <div class="tile-top"><span class="tile-label">初始理智</span></div>
+        <div class="tile-top"><span class="tile-label">初始理智</span>${syncBtn('initialSanity', '初始理智')}</div>
         <div class="stepper" style="width:100%;justify-content:space-between;">
           <button class="step-btn" onclick="stepUnitSanity(-5)">−</button>
           <input type="number" class="step-input" id="uSanityNum" min="-45" max="45" step="1" value="${initSan}" onfocus="this.select()" onchange="onUnitSanityInput(+this.value)" />
@@ -3435,7 +3319,7 @@ function renderUnitInspector() {
       </div>
 
       <div class="setting-tile" title="最终血量加减（先计算血量倍率，再加减此固定值）">
-        <div class="tile-top"><span class="tile-label">血量修改</span><span class="tile-val" id="uHpOffsetVal">${hpOffTag}</span></div>
+        <div class="tile-top"><span class="tile-label">血量修改</span><span class="tile-top-right"><span class="tile-val" id="uHpOffsetVal">${hpOffTag}</span>${syncBtn('hpOffset', '血量修改')}</span></div>
         <div class="stepper" style="width:100%;justify-content:space-between;">
           <button class="step-btn" onclick="stepUnitHpOffset(-50)">−</button>
           <input type="number" class="step-input" id="uHpOffset" min="-99999" max="99999" step="10" value="${hpOff}" onfocus="this.select()" onchange="onUnitHpOffsetInput(+this.value)" />
@@ -3457,6 +3341,7 @@ function onUnitSanityInput(val) {
   const numEl = document.getElementById('uSanityNum');
   if (numEl) numEl.value = String(clamped);
   markDirty(true);
+  updateSelectedCardStatInPlace();
 }
 
 function stepUnitSanity(delta) {
@@ -3475,6 +3360,7 @@ function onUnitHpOffsetInput(val) {
   const valEl = document.getElementById('uHpOffsetVal');
   if (valEl) valEl.textContent = clamped > 0 ? `+${clamped}` : (clamped < 0 ? `${clamped}` : '');
   markDirty(true);
+  updateSelectedCardStatInPlace();
 }
 
 function stepUnitHpOffset(delta) {
@@ -3719,7 +3605,15 @@ function openDualFormationModal() {
   document.getElementById('dualFormationModal').classList.add('open');
 }
 
-function computeFormationPoints(activeCount, isCustomMode) {
+function computeFormationPoints(activeCount, isCustomMode, side = state.editingSide) {
+  const linked = getLinkedFormation(side);
+  if (linked) {
+    const pts = [];
+    for (let i = 0; i < activeCount; i++) {
+      pts.push(linked.pts[i % linked.pts.length]);
+    }
+    return { pts, preset: { name: linked.name }, linked };
+  }
   const preset = isCustomMode ? FORMATION_PRESETS[activeCount] : null;
   let pts = [];
   if (isCustomMode && preset) {
@@ -3759,20 +3653,22 @@ function renderDualFormationHalf(side) {
   const mode = getEffectiveFormationMode(activeCount, side);
   const canCustom = activeCount >= 1 && activeCount <= 6;
   const isCustomMode = canCustom && mode === 'custom';
-  const { pts, preset } = computeFormationPoints(activeCount, isCustomMode);
+  const { pts, preset, linked } = computeFormationPoints(activeCount, isCustomMode, side);
 
   if (modeBtn) {
     modeBtn.style.display = activeCount > 0 ? 'inline-flex' : 'none';
-    modeBtn.disabled = !canCustom;
-    modeBtn.textContent = isCustomMode ? '定制' : '常规';
-    modeBtn.classList.toggle('is-custom', isCustomMode);
-    if (!canCustom) modeBtn.title = '7人及以上仅支持常规站位';
+    modeBtn.disabled = !!linked || !canCustom;
+    modeBtn.textContent = linked ? linked.name : (isCustomMode ? '定制' : '常规');
+    modeBtn.classList.toggle('is-custom', !!linked || isCustomMode);
+    if (linked) modeBtn.title = `当前已联动「${linked.name}」场景专属站位`;
+    else if (!canCustom) modeBtn.title = '7人及以上仅支持常规站位';
     else if (isCustomMode) modeBtn.title = `当前：定制站位（${preset?.name || ''}），点击切换为常规`;
     else modeBtn.title = '当前：常规站位（按编号顺序），点击切换为定制';
   }
 
-  const slotMap = isCustomMode ? getEffectiveFormationSlots(activeUnits) : activeUnits.map((_, i) => i);
-  const hasSwapped = isCustomMode && slotMap.some((s, i) => s !== i);
+  const canDrag = isCustomMode || !!linked;
+  const slotMap = canDrag ? getEffectiveFormationSlots(activeUnits) : activeUnits.map((_, i) => i);
+  const hasSwapped = canDrag && slotMap.some((s, i) => s !== i);
   if (resetBtn) resetBtn.style.display = hasSwapped ? 'inline-flex' : 'none';
 
   if (!nodesEl) return;
@@ -3789,14 +3685,14 @@ function renderDualFormationHalf(side) {
     const pt = pts[slotIdx];
     if (!u || !pt) continue;
     const meta = getIdentityMeta(u.personalityId);
-    const tip = isCustomMode
+    const tip = canDrag
       ? `#${i + 1} ${meta.name || ''} · ${meta.title}（拖拽可与队友交换站位）`
       : `#${i + 1} ${meta.name || ''} · ${meta.title}`;
-    const dragAttrs = isCustomMode
+    const dragAttrs = canDrag
       ? `draggable="true" ondragstart="onFormationNodeDragStart(event, ${i}, '${side}')" ondragover="onFormationNodeDragOver(event, ${i}, '${side}')" ondragleave="onFormationNodeDragLeave(event)" ondrop="onFormationNodeDrop(event, ${i}, '${side}')" ondragend="onFormationNodeDragEnd(event)"`
       : `draggable="false"`;
     html += `
-      <div class="formation-node ${allyMode ? 'ally-node' : 'enemy-node'} ${isCustomMode ? '' : 'static-node'}"
+      <div class="formation-node ${allyMode ? 'ally-node' : 'enemy-node'} ${canDrag ? '' : 'static-node'}"
            style="left:${pt[0]}%;top:${pt[1]}%;"
            ${dragAttrs}
            title="${esc(tip)}">
@@ -3840,14 +3736,16 @@ function renderFormationPreview() {
   const mode = getEffectiveFormationMode(activeCount);
   const canCustom = activeCount >= 1 && activeCount <= 6;
   const isCustomMode = canCustom && mode === 'custom';
-  const preset = isCustomMode ? FORMATION_PRESETS[activeCount] : null;
+  const { pts, preset, linked } = computeFormationPoints(activeCount, isCustomMode, state.editingSide);
 
   if (modeBtn) {
     modeBtn.style.display = activeCount > 0 ? 'inline-flex' : 'none';
-    modeBtn.disabled = !canCustom;
-    modeBtn.textContent = isCustomMode ? '定制' : '常规';
-    modeBtn.classList.toggle('is-custom', isCustomMode);
-    if (!canCustom) {
+    modeBtn.disabled = !!linked || !canCustom;
+    modeBtn.textContent = linked ? linked.name : (isCustomMode ? '定制' : '常规');
+    modeBtn.classList.toggle('is-custom', !!linked || isCustomMode);
+    if (linked) {
+      modeBtn.title = `当前已联动「${linked.name}」场景专属站位`;
+    } else if (!canCustom) {
       modeBtn.title = '7人及以上仅支持常规站位';
     } else if (isCustomMode) {
       modeBtn.title = `当前：定制站位（${preset?.name || ''}），点击切换为常规`;
@@ -3856,15 +3754,15 @@ function renderFormationPreview() {
     }
   }
 
-  const { pts } = computeFormationPoints(activeCount, isCustomMode);
-
-  const slotMap = isCustomMode ? getEffectiveFormationSlots(activeUnits) : activeUnits.map((_, i) => i);
-  const hasSwapped = isCustomMode && slotMap.some((s, i) => s !== i);
+  const canDrag = isCustomMode || !!linked;
+  const slotMap = canDrag ? getEffectiveFormationSlots(activeUnits) : activeUnits.map((_, i) => i);
+  const hasSwapped = canDrag && slotMap.some((s, i) => s !== i);
   if (resetBtn) resetBtn.style.display = hasSwapped ? 'inline-flex' : 'none';
 
   if (tipEl) {
     const backupNote = backupCount > 0 ? `（+${backupCount}名后备）` : '';
     if (activeCount === 0) tipEl.textContent = allyMode ? '添加我方罪人后可预览站位' : '添加敌方罪人后可预览站位';
+    else if (linked) tipEl.textContent = `场景联动（${linked.name}）· 拖拽头像可交换站位${backupNote}`;
     else if (isCustomMode) tipEl.textContent = `定制（${preset?.name || ''}）· 拖拽头像可交换站位${backupNote}`;
     else if (activeCount >= 7) tipEl.textContent = `7人及以上仅支持常规站位（按编号顺序）${backupNote}`;
     else tipEl.textContent = `常规站位 · 按编号顺序排列${backupNote}`;
@@ -3877,14 +3775,14 @@ function renderFormationPreview() {
     const pt = pts[slotIdx];
     if (!u || !pt) continue;
     const meta = getIdentityMeta(u.personalityId);
-    const tip = isCustomMode
+    const tip = canDrag
       ? `#${i + 1} ${meta.name || ''} · ${meta.title}（拖拽可与队友交换站位）`
       : `#${i + 1} ${meta.name || ''} · ${meta.title}`;
-    const dragAttrs = isCustomMode
+    const dragAttrs = canDrag
       ? `draggable="true" ondragstart="onFormationNodeDragStart(event, ${i})" ondragover="onFormationNodeDragOver(event, ${i})" ondragleave="onFormationNodeDragLeave(event)" ondrop="onFormationNodeDrop(event, ${i})" ondragend="onFormationNodeDragEnd(event)"`
       : `draggable="false"`;
     html += `
-      <div class="formation-node ${isCustomMode ? '' : 'static-node'} ${i === state.selectedIndex ? 'selected' : ''}"
+      <div class="formation-node ${canDrag ? '' : 'static-node'} ${i === state.selectedIndex ? 'selected' : ''}"
            style="left:${pt[0]}%;top:${pt[1]}%;"
            ${dragAttrs}
            title="${esc(tip)}"
@@ -3915,15 +3813,65 @@ function deselectUnit() {
   renderFormationPreview();
 }
 
-function syncLevelToAll() {
+function syncUnitFieldToAll(field) {
   const list = getActiveRoster();
   const u = list[state.selectedIndex];
-  if (!u) return;
-  list.forEach(e => { e.level = u.level; e.syncLevel = u.syncLevel; });
+  if (!u || !list.length) return;
+  let toastDesc = '';
+  if (field === 'level') {
+    const val = clampInt(u.level || 60, 1, 999);
+    list.forEach(e => { e.level = val; });
+    toastDesc = `等级 Lv.${val}`;
+  } else if (field === 'syncLevel') {
+    const val = clampInt(u.syncLevel || 4, 1, 4);
+    list.forEach(e => { e.syncLevel = val; });
+    toastDesc = `同步阶数 ${['I','II','III','IV'][val - 1]}破`;
+  } else if (field === 'startSlots') {
+    const val = clampInt(u.startSlots || 1, 1, 7);
+    list.forEach(e => {
+      e.startSlots = val;
+      if (typeof e.maxSlots === 'number' && e.maxSlots > 0 && e.maxSlots < val) e.maxSlots = val;
+    });
+    toastDesc = `初始行动槽 ${val} 槽`;
+  } else if (field === 'maxSlots') {
+    const val = (typeof u.maxSlots === 'number' && u.maxSlots > 0) ? clampInt(u.maxSlots, 1, 7) : 0;
+    list.forEach(e => {
+      if (val === 0) {
+        e.maxSlots = 0;
+      } else {
+        const s = clampInt(e.startSlots || 1, 1, 7);
+        if (s > val) e.startSlots = val;
+        e.maxSlots = val;
+      }
+    });
+    toastDesc = val === 0 ? '最大行动槽 不限' : `最大行动槽 ${val} 槽`;
+  } else if (field === 'initialSanity') {
+    const val = clampInt(u.initialSanity || 0, -45, 45);
+    list.forEach(e => { e.initialSanity = val; });
+    toastDesc = `初始理智 ${val > 0 ? '+' + val : val}`;
+  } else if (field === 'hpOffset') {
+    const val = clampInt(u.hpOffset || 0, -99999, 99999);
+    list.forEach(e => { e.hpOffset = val; });
+    toastDesc = `血量修改 ${val > 0 ? '+' + val : val}`;
+  } else if (field === 'aiMode') {
+    const val = normalizeAiMode(u.aiMode);
+    list.forEach(e => { e.aiMode = val; });
+    const lbl = AI_MODES.find(m => m.id === val)?.label || val;
+    toastDesc = `AI 策略「${lbl}」`;
+  } else if (field === 'allowEgo') {
+    const val = !!u.allowEgo;
+    list.forEach(e => {
+      e.allowEgo = val;
+      if (val && (!e.egoChance || e.egoChance <= 0)) e.egoChance = 0.25;
+    });
+    toastDesc = val ? '允许 AI 使用 E.G.O' : '禁止 AI 使用 E.G.O';
+  } else {
+    return;
+  }
   markDirty(true);
   renderRosterGallery();
   renderVsArena();
-  showToast(`已同步全队为 Lv.${u.level} · ${['I','II','III','IV'][(u.syncLevel||4)-1]}破`);
+  showToast(`已一键应用全队：${toastDesc}`);
 }
 
 let dragSrcIdx = -1;
@@ -4322,75 +4270,605 @@ function closeOverlays() {
 
 // ================= TAB 2: RULES =================
 
-function getPassiveCostState(r, kind) {
+const RULE_SPLIT_OPEN = new Set();
+const RULE_DEFAULTS = {
+  initialEgo: 0,
+  ownedPassive: { mode: 'set', val: 0 },
+  resPassive: { mode: 'delta', val: 0 },
+  freeEgo: false,
+  maxParticipants: 0,
+  teamSlots: 0,
+  maxSanity: 45,
+  minSanity: -45,
+  slotTransfer: false,
+  slotGrowth: false,
+  deathSanityLoss: false,
+  hpMult: 1.0,
+  clashPower: 0,
+  removeStagger: 0,
+  resist: { e: 0.5, n: 1.0, w: 2.0 },
+  coinProbCapPercent: 95,
+  smartTargeting: true
+};
+
+function normalizeLoadedRules(raw) {
+  const r = Object.assign({}, raw || {});
+  if (r.enemyInitialEgoResources === undefined) r.enemyInitialEgoResources = r.initialEgoResources ?? 0;
+  if (r.enemyOwnedPassiveCostMode === undefined) {
+    r.enemyOwnedPassiveCostMode = r.ownedPassiveCostMode ?? (r.passiveRequiresResources === false ? 'set' : 'delta');
+    r.enemyOwnedPassiveCostValue = r.ownedPassiveCostValue ?? 0;
+  }
+  if (r.enemyResonancePassiveCostMode === undefined) {
+    r.enemyResonancePassiveCostMode = r.resonancePassiveCostMode ?? (r.passiveRequiresResonanceResources === false ? 'set' : 'delta');
+    r.enemyResonancePassiveCostValue = r.resonancePassiveCostValue ?? 0;
+  }
+  if (r.enemyFreeEgoResources === undefined) r.enemyFreeEgoResources = !!r.freeEgoResources;
+  if (r.enemyResistEndure === undefined) r.enemyResistEndure = r.resistEndure ?? 0.5;
+  if (r.enemyResistNormal === undefined) r.enemyResistNormal = r.resistNormal ?? 1.0;
+  if (r.enemyResistWeak === undefined) r.enemyResistWeak = r.resistWeak ?? 2.0;
+  if (r.enemyMaxParticipants === undefined) r.enemyMaxParticipants = r.maxParticipants ?? 0;
+  if (r.enemyAllowAllyDeathSanityLoss === undefined) r.enemyAllowAllyDeathSanityLoss = !!r.allowAllyDeathSanityLoss;
+  if (r.enemySlotTransfer === undefined) r.enemySlotTransfer = !!r.slotTransfer;
+  const legacyGrowth = !!state.config?.enableSlotGrowthPerRound;
+  if (r.playerSlotGrowth === undefined) r.playerSlotGrowth = legacyGrowth;
+  if (r.enemySlotGrowth === undefined) r.enemySlotGrowth = !!r.playerSlotGrowth;
+  return r;
+}
+
+function getPassiveCostState(r, kind, side = 'b') {
+  const isE = side === 'r';
   if (kind === 'owned') {
-    const mode = (r.ownedPassiveCostMode === 'set' || r.ownedPassiveCostMode === 'delta')
-      ? r.ownedPassiveCostMode
-      : (r.passiveRequiresResources === false ? 'set' : 'delta');
-    const val = Number.isFinite(+r.ownedPassiveCostValue) ? Math.trunc(+r.ownedPassiveCostValue) : 0;
+    const rawM = isE ? r.enemyOwnedPassiveCostMode : r.ownedPassiveCostMode;
+    const rawV = isE ? r.enemyOwnedPassiveCostValue : r.ownedPassiveCostValue;
+    const mode = (rawM === 'set' || rawM === 'delta') ? rawM : (r.passiveRequiresResources === false ? 'set' : 'delta');
+    const val = Number.isFinite(+rawV) ? Math.trunc(+rawV) : 0;
     return { mode, val: mode === 'set' ? clampInt(val, 0, 99) : clampInt(val, -99, 99) };
   }
-  const mode = (r.resonancePassiveCostMode === 'set' || r.resonancePassiveCostMode === 'delta')
-    ? r.resonancePassiveCostMode
-    : (r.passiveRequiresResonanceResources === false ? 'set' : 'delta');
-  const val = Number.isFinite(+r.resonancePassiveCostValue) ? Math.trunc(+r.resonancePassiveCostValue) : 0;
+  const rawM = isE ? r.enemyResonancePassiveCostMode : r.resonancePassiveCostMode;
+  const rawV = isE ? r.enemyResonancePassiveCostValue : r.resonancePassiveCostValue;
+  const mode = (rawM === 'set' || rawM === 'delta') ? rawM : (r.passiveRequiresResonanceResources === false ? 'set' : 'delta');
+  const val = Number.isFinite(+rawV) ? Math.trunc(+rawV) : 0;
   return { mode, val: mode === 'set' ? clampInt(val, 0, 99) : clampInt(val, -99, 99) };
 }
 
-function formatPassiveCostLabel(mode, val, freeText) {
-  if (mode === 'set') return val === 0 ? `固定 0（${freeText}）` : `固定 ${val}`;
-  if (val === 0) return '原版（+0）';
-  return val > 0 ? `原版 +${val}` : `原版 ${val}`;
+function formatPassiveCostLabel(st, freeText) {
+  if (st.mode === 'set') return st.val === 0 ? `固定 0（${freeText}）` : `固定 ${st.val}`;
+  if (st.val === 0) return '原版（+0）';
+  return st.val > 0 ? `原版 +${st.val}` : `原版 ${st.val}`;
 }
 
-function formatPassiveCostPill(prefix, mode, val, legacyFree) {
-  const m = (mode === 'set' || mode === 'delta') ? mode : (legacyFree ? 'set' : 'delta');
-  const v = Number.isFinite(+val) ? Math.trunc(+val) : 0;
-  if (m === 'delta' && v === 0) return '';
-  if (m === 'set') return v === 0 ? `${prefix}免资源` : `${prefix}=${v}`;
-  return `${prefix}${v > 0 ? '+' + v : v}`;
+function formatPassiveCostShort(st, freeText) {
+  if (st.mode === 'set') return st.val === 0 ? freeText : `=${st.val}`;
+  if (st.val === 0) return '原版';
+  return st.val > 0 ? `+${st.val}` : `${st.val}`;
 }
 
-function setPassiveCostMode(kind, mode) {
-  const mKey = kind === 'owned' ? 'ownedPassiveCostMode' : 'resonancePassiveCostMode';
-  const vKey = kind === 'owned' ? 'ownedPassiveCostValue' : 'resonancePassiveCostValue';
-  state.rules[mKey] = mode;
-  const cur = Number.isFinite(+state.rules[vKey]) ? Math.trunc(+state.rules[vKey]) : 0;
-  state.rules[vKey] = mode === 'set' ? clampInt(Math.max(0, cur), 0, 99) : clampInt(cur, -99, 99);
-  state.rules.passiveRequiresResources = !(state.rules.ownedPassiveCostMode === 'set' && state.rules.ownedPassiveCostValue === 0);
-  state.rules.passiveRequiresResonanceResources = !(state.rules.resonancePassiveCostMode === 'set' && state.rules.resonancePassiveCostValue === 0);
+function getRulePair(r, id) {
+  switch (id) {
+    case 'initialEgo': return { b: clampInt(r.initialEgoResources || 0, 0, 99), r: clampInt(r.enemyInitialEgoResources || 0, 0, 99) };
+    case 'ownedPassive': return { b: getPassiveCostState(r, 'owned', 'b'), r: getPassiveCostState(r, 'owned', 'r') };
+    case 'resPassive': return { b: getPassiveCostState(r, 'resonance', 'b'), r: getPassiveCostState(r, 'resonance', 'r') };
+    case 'freeEgo': return { b: !!r.freeEgoResources, r: !!r.enemyFreeEgoResources };
+    case 'maxParticipants': return { b: clampInt(r.maxParticipants || 0, 0, 12), r: clampInt(r.enemyMaxParticipants || 0, 0, 12) };
+    case 'teamSlots': return { b: clampInt(r.playerSlots || 0, 0, 48), r: clampInt(r.enemySlots || 0, 0, 48) };
+    case 'maxSanity': return { b: clampInt(r.playerMaxSanity ?? 45, 0, 45), r: clampInt(r.enemyMaxSanity ?? 45, 0, 45) };
+    case 'minSanity': {
+      const pMax = clampInt(r.playerMaxSanity ?? 45, 0, 45);
+      const eMax = clampInt(r.enemyMaxSanity ?? 45, 0, 45);
+      return { b: clampInt(r.playerMinSanity ?? -45, -45, pMax), r: clampInt(r.enemyMinSanity ?? -45, -45, eMax) };
+    }
+    case 'slotTransfer': return { b: !!r.slotTransfer, r: !!r.enemySlotTransfer };
+    case 'slotGrowth': return { b: !!r.playerSlotGrowth, r: !!r.enemySlotGrowth };
+    case 'deathSanityLoss': return { b: !!r.allowAllyDeathSanityLoss, r: !!r.enemyAllowAllyDeathSanityLoss };
+    case 'hpMult': return { b: clampFloat(r.playerHpMultiplier ?? 1, 0.1, 20), r: clampFloat(r.enemyHpMultiplier ?? 1, 0.1, 20) };
+    case 'clashPower': return { b: clampInt(r.playerClashPower || 0, -99, 99), r: clampInt(r.enemyClashPower || 0, -99, 99) };
+    case 'removeStagger': {
+      const norm = v => v < 0 ? -1 : clampInt(v || 0, 0, 99);
+      return { b: norm(r.playerRemoveStagger || 0), r: norm(r.enemyRemoveStagger || 0) };
+    }
+    case 'resist': return {
+      b: { e: clampResist(r.resistEndure, 0.5), n: clampResist(r.resistNormal, 1.0), w: clampResist(r.resistWeak, 2.0) },
+      r: { e: clampResist(r.enemyResistEndure, 0.5), n: clampResist(r.enemyResistNormal, 1.0), w: clampResist(r.enemyResistWeak, 2.0) }
+    };
+    default: return { b: null, r: null };
+  }
+}
+
+function ruleValEq(a, b) {
+  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 0.0005;
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    const ka = Object.keys(a);
+    return ka.length === Object.keys(b).length && ka.every(k => ruleValEq(a[k], b[k]));
+  }
+  return a === b;
+}
+
+function isRuleGroupAsymmetric(r, id) {
+  const p = getRulePair(r, id);
+  return !ruleValEq(p.b, p.r);
+}
+
+function isRuleGroupSplitOpen(r, id) {
+  return RULE_SPLIT_OPEN.has(id) || isRuleGroupAsymmetric(r, id);
+}
+
+function isRuleGroupModified(r, id) {
+  const p = getRulePair(r, id);
+  const def = RULE_DEFAULTS[id];
+  return !ruleValEq(p.b, def) || !ruleValEq(p.r, def);
+}
+
+function applyRulePairSide(r, id, side, val) {
+  const targets = side === 'both' ? ['b', 'r'] : [side];
+  for (const s of targets) {
+    const isE = s === 'r';
+    switch (id) {
+      case 'initialEgo':
+        r[isE ? 'enemyInitialEgoResources' : 'initialEgoResources'] = clampInt(val, 0, 99);
+        break;
+      case 'ownedPassive': {
+        const mode = val.mode === 'set' ? 'set' : 'delta';
+        const v = mode === 'set' ? clampInt(Math.max(0, val.val), 0, 99) : clampInt(val.val, -99, 99);
+        r[isE ? 'enemyOwnedPassiveCostMode' : 'ownedPassiveCostMode'] = mode;
+        r[isE ? 'enemyOwnedPassiveCostValue' : 'ownedPassiveCostValue'] = v;
+        r.passiveRequiresResources = !(r.ownedPassiveCostMode === 'set' && r.ownedPassiveCostValue === 0);
+        break;
+      }
+      case 'resPassive': {
+        const mode = val.mode === 'set' ? 'set' : 'delta';
+        const v = mode === 'set' ? clampInt(Math.max(0, val.val), 0, 99) : clampInt(val.val, -99, 99);
+        r[isE ? 'enemyResonancePassiveCostMode' : 'resonancePassiveCostMode'] = mode;
+        r[isE ? 'enemyResonancePassiveCostValue' : 'resonancePassiveCostValue'] = v;
+        r.passiveRequiresResonanceResources = !(r.resonancePassiveCostMode === 'set' && r.resonancePassiveCostValue === 0);
+        break;
+      }
+      case 'freeEgo':
+        r[isE ? 'enemyFreeEgoResources' : 'freeEgoResources'] = !!val;
+        break;
+      case 'maxParticipants':
+        r[isE ? 'enemyMaxParticipants' : 'maxParticipants'] = clampInt(val, 0, 12);
+        break;
+      case 'teamSlots':
+        r[isE ? 'enemySlots' : 'playerSlots'] = clampInt(val, 0, 48);
+        break;
+      case 'maxSanity': {
+        const v = clampInt(val, 0, 45);
+        const maxK = isE ? 'enemyMaxSanity' : 'playerMaxSanity';
+        const minK = isE ? 'enemyMinSanity' : 'playerMinSanity';
+        r[maxK] = v;
+        if ((r[minK] ?? -45) > v) r[minK] = v;
+        break;
+      }
+      case 'minSanity': {
+        const v = clampInt(val, -45, 45);
+        const maxK = isE ? 'enemyMaxSanity' : 'playerMaxSanity';
+        const minK = isE ? 'enemyMinSanity' : 'playerMinSanity';
+        r[minK] = v;
+        if (v > (r[maxK] ?? 45)) r[maxK] = clampInt(v, 0, 45);
+        break;
+      }
+      case 'slotTransfer':
+        r[isE ? 'enemySlotTransfer' : 'slotTransfer'] = !!val;
+        break;
+      case 'slotGrowth':
+        r[isE ? 'enemySlotGrowth' : 'playerSlotGrowth'] = !!val;
+        break;
+      case 'deathSanityLoss':
+        r[isE ? 'enemyAllowAllyDeathSanityLoss' : 'allowAllyDeathSanityLoss'] = !!val;
+        break;
+      case 'hpMult':
+        r[isE ? 'enemyHpMultiplier' : 'playerHpMultiplier'] = clampFloat(val, 0.1, 20);
+        break;
+      case 'clashPower':
+        r[isE ? 'enemyClashPower' : 'playerClashPower'] = clampInt(val, -99, 99);
+        break;
+      case 'removeStagger':
+        r[isE ? 'enemyRemoveStagger' : 'playerRemoveStagger'] = val < 0 ? -1 : clampInt(val, 0, 99);
+        break;
+      case 'resist':
+        r[isE ? 'enemyResistEndure' : 'resistEndure'] = clampResist(val.e, 0.5);
+        r[isE ? 'enemyResistNormal' : 'resistNormal'] = clampResist(val.n, 1.0);
+        r[isE ? 'enemyResistWeak' : 'resistWeak'] = clampResist(val.w, 2.0);
+        break;
+    }
+  }
+}
+
+function setRulePairVal(id, side, val, skipRebuild = false) {
+  applyRulePairSide(state.rules, id, side, val);
   markDirty(true);
-  renderRulesForm();
+  if (!skipRebuild) renderRulesForm();
+  renderVsArena();
+  if (id === 'maxParticipants' || id === 'slotGrowth') {
+    renderRosterGallery();
+    renderFormationPreview();
+  }
+}
+
+function onSanitySliderInput(id, side, inputEl) {
+  const val = +inputEl.value;
+  const r = state.rules;
+  const prevMinB = r.playerMinSanity, prevMaxB = r.playerMaxSanity;
+  const prevMinR = r.enemyMinSanity, prevMaxR = r.enemyMaxSanity;
+  applyRulePairSide(r, id, side, val);
+  paintSliderTrack(inputEl);
+  const sumEl = document.getElementById(`valRule_${id}`);
+  if (sumEl) {
+    const p = getRulePair(r, id);
+    sumEl.innerHTML = isRuleGroupAsymmetric(r, id)
+      ? `<span class="v-b">${p.b}</span><span class="v-sep">/</span><span class="v-r">${p.r}</span>`
+      : `${p.b}`;
+  }
+  const sideValEl = document.getElementById(`valRule_${id}_${side}`);
+  if (sideValEl) sideValEl.textContent = `${val}`;
+  markDirty(true);
+  renderVsArena();
+  // Sync paired slider in-place if clamping pushed the opposite bound
+  if (id === 'maxSanity' && (r.playerMinSanity !== prevMinB || r.enemyMinSanity !== prevMinR)) {
+    syncSanitySlidersInPlace('minSanity');
+  } else if (id === 'minSanity' && (r.playerMaxSanity !== prevMaxB || r.enemyMaxSanity !== prevMaxR)) {
+    syncSanitySlidersInPlace('maxSanity');
+  }
+}
+
+function syncSanitySlidersInPlace(id) {
+  const r = state.rules;
+  const p = getRulePair(r, id);
+  const sumEl = document.getElementById(`valRule_${id}`);
+  if (sumEl) {
+    sumEl.innerHTML = isRuleGroupAsymmetric(r, id)
+      ? `<span class="v-b">${p.b}</span><span class="v-sep">/</span><span class="v-r">${p.r}</span>`
+      : `${p.b}`;
+  }
+  for (const s of ['both', 'b', 'r']) {
+    const el = document.getElementById(`rngRule_${id}_${s}`);
+    if (el) {
+      el.value = s === 'r' ? p.r : p.b;
+      paintSliderTrack(el);
+    }
+    const vl = document.getElementById(`valRule_${id}_${s}`);
+    if (vl) vl.textContent = `${s === 'r' ? p.r : p.b}`;
+  }
+}
+
+function onCoinCapSliderInput(val, fromRange = false) {
+  const cap = clampInt(val, 50, 95);
+  state.rules.coinProbCapPercent = cap;
+  const floor = 100 - cap;
+  const rng = document.getElementById('rngCoinCap');
+  const num = document.getElementById('numCoinCap');
+  const lbl = document.getElementById('valCoinCap');
+  if (rng) {
+    if (!fromRange) rng.value = cap;
+    paintSliderTrack(rng);
+  }
+  if (num) num.value = cap;
+  if (lbl) lbl.textContent = `${floor}% – ${cap}%`;
+  markDirty(true);
   renderVsArena();
 }
 
-function setPassiveCostVal(kind, rawVal) {
-  const st = getPassiveCostState(state.rules, kind);
-  const vKey = kind === 'owned' ? 'ownedPassiveCostValue' : 'resonancePassiveCostValue';
-  const mKey = kind === 'owned' ? 'ownedPassiveCostMode' : 'resonancePassiveCostMode';
-  state.rules[mKey] = st.mode;
-  state.rules[vKey] = st.mode === 'set' ? clampInt(rawVal, 0, 99) : clampInt(rawVal, -99, 99);
-  state.rules.passiveRequiresResources = !(state.rules.ownedPassiveCostMode === 'set' && state.rules.ownedPassiveCostValue === 0);
-  state.rules.passiveRequiresResonanceResources = !(state.rules.resonancePassiveCostMode === 'set' && state.rules.resonancePassiveCostValue === 0);
-  markDirty(true);
-  renderRulesForm();
-  renderVsArena();
+function toggleRuleSplit(id) {
+  const r = state.rules;
+  if (!r) return;
+  if (isRuleGroupSplitOpen(r, id)) {
+    const p = getRulePair(r, id);
+    applyRulePairSide(r, id, 'r', p.b);
+    RULE_SPLIT_OPEN.delete(id);
+    markDirty(true);
+    renderRulesForm();
+    renderVsArena();
+    if (id === 'maxParticipants' || id === 'slotGrowth') {
+      renderRosterGallery();
+      renderFormationPreview();
+    }
+  } else {
+    RULE_SPLIT_OPEN.add(id);
+    renderRulesForm();
+  }
 }
 
-function stepPassiveCost(kind, delta) {
-  const st = getPassiveCostState(state.rules, kind);
-  setPassiveCostVal(kind, st.val + delta);
+function swapPerSideRules() {
+  const r = state.rules;
+  if (!r) return 0;
+  const ids = [
+    'initialEgo', 'ownedPassive', 'resPassive', 'freeEgo',
+    'maxParticipants', 'teamSlots', 'maxSanity', 'minSanity',
+    'slotTransfer', 'slotGrowth', 'deathSanityLoss',
+    'hpMult', 'clashPower', 'removeStagger', 'resist'
+  ];
+  // Snapshot all asymmetric pairs before mutating so coupled rules (e.g. maxSanity / minSanity)
+  // never clamp and corrupt each other mid-swap.
+  const snapshots = [];
+  for (const id of ids) {
+    if (isRuleGroupAsymmetric(r, id)) {
+      snapshots.push({ id, p: getRulePair(r, id) });
+    }
+  }
+  for (const { id, p } of snapshots) {
+    applyRulePairSide(r, id, 'b', p.r);
+    applyRulePairSide(r, id, 'r', p.b);
+  }
+  return snapshots.length;
 }
 
-function stepRemoveStagger(delta) {
-  const cur = (state.rules.enemyRemoveStagger < 0) ? 0 : clampInt(state.rules.enemyRemoveStagger || 0, 0, 99);
-  updateRule('enemyRemoveStagger', clampInt(cur + delta, 0, 99));
+function setPassivePart(id, side, patch) {
+  const r = state.rules;
+  const cur = getRulePair(r, id)[side === 'r' ? 'r' : 'b'];
+  const next = { mode: patch.mode ?? cur.mode, val: patch.val ?? cur.val };
+  if (next.mode === 'set' && next.val < 0) next.val = 0;
+  setRulePairVal(id, side, next);
 }
-function setRemoveStaggerNum(val) {
-  updateRule('enemyRemoveStagger', clampInt(val, 0, 99));
+
+function setResistPart(side, field, rawVal) {
+  const r = state.rules;
+  const cur = getRulePair(r, 'resist')[side === 'r' ? 'r' : 'b'];
+  const fb = field === 'e' ? 0.5 : (field === 'w' ? 2.0 : 1.0);
+  setRulePairVal('resist', side, { ...cur, [field]: clampResist(rawVal, fb) });
 }
-function toggleRemoveStaggerAll() {
-  updateRule('enemyRemoveStagger', state.rules.enemyRemoveStagger < 0 ? 0 : -1);
+
+function ruleSplitIconSvg(active) {
+  if (active) {
+    return `<svg viewBox="0 0 16 16" fill="none"><rect x="1.5" y="2.5" width="5.5" height="11" rx="1.5" fill="#2d7bc2" fill-opacity="0.88"/><rect x="9" y="2.5" width="5.5" height="11" rx="1.5" fill="#c6304e" fill-opacity="0.88"/></svg>`;
+  }
+  return `<svg viewBox="0 0 16 16" fill="none"><rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor" stroke-width="1.4"/><line x1="8" y1="2.5" x2="8" y2="13.5" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2 1.5"/></svg>`;
+}
+
+function splitBtnHtml(r, id) {
+  const open = isRuleGroupSplitOpen(r, id);
+  return `<button type="button" class="split-btn${open ? ' active' : ''}" title="${open ? '合并为双方同步' : '拆分为我方/敌方独立设置'}" onclick="toggleRuleSplit('${id}')">${ruleSplitIconSvg(open)}</button>`;
+}
+
+function dualValHtml(r, id, fmtFn, extraId = '') {
+  const p = getRulePair(r, id);
+  const idAttr = extraId ? ` id="${extraId}"` : '';
+  if (isRuleGroupAsymmetric(r, id)) {
+    return `<span class="tile-val split-val"${idAttr}><span class="v-b">${fmtFn(p.b)}</span><span class="v-sep">/</span><span class="v-r">${fmtFn(p.r)}</span></span>`;
+  }
+  return `<span class="tile-val"${idAttr}>${fmtFn(p.b)}</span>`;
+}
+
+function buildRuleRowStepperTile(r, id, label, subFn, cfg) {
+  const open = isRuleGroupSplitOpen(r, id);
+  const p = getRulePair(r, id);
+  const makeStepper = (side, val) => `
+    <div class="stepper">
+      <button type="button" class="step-btn" onclick="setRulePairVal('${id}','${side}',${clampInt(val - 1, cfg.min, cfg.max)})">−</button>
+      <input type="number" class="step-input" min="${cfg.min}" max="${cfg.max}" value="${val}" onfocus="this.select()" onchange="setRulePairVal('${id}','${side}', clampInt(+this.value,${cfg.min},${cfg.max}))" />
+      <button type="button" class="step-btn" onclick="setRulePairVal('${id}','${side}',${clampInt(val + 1, cfg.min, cfg.max)})">+</button>
+    </div>`;
+  if (!open) {
+    return `
+      <div class="setting-tile row-mode">
+        <div>
+          <div class="tile-label">${label}</div>
+          <div class="tile-sub">${subFn(p.b)}</div>
+        </div>
+        <div class="tile-top-right">
+          ${makeStepper('both', p.b)}
+          ${splitBtnHtml(r, id)}
+        </div>
+      </div>`;
+  }
+  return `
+    <div class="setting-tile">
+      <div class="tile-top">
+        <span class="tile-label">${label}</span>
+        ${splitBtnHtml(r, id)}
+      </div>
+      <div class="split-stack">
+        <div class="side-row blue"><span class="side-tag blue"><i class="side-dot blue"></i>我方</span>${makeStepper('b', p.b)}</div>
+        <div class="side-row red"><span class="side-tag red"><i class="side-dot red"></i>敌方</span>${makeStepper('r', p.r)}</div>
+      </div>
+    </div>`;
+}
+
+function buildRuleStepperTile(r, id, label, cfg) {
+  const open = isRuleGroupSplitOpen(r, id);
+  const p = getRulePair(r, id);
+  const step = cfg.step || 1;
+  const isFloat = !!cfg.isFloat;
+  const makeStepper = (side, val) => {
+    const dec = isFloat ? clampFloat(val - step, cfg.min, cfg.max) : clampInt(val - step, cfg.min, cfg.max);
+    const inc = isFloat ? clampFloat(val + step, cfg.min, cfg.max) : clampInt(val + step, cfg.min, cfg.max);
+    const disp = cfg.zeroText && val === 0 ? cfg.zeroText : val;
+    const type = cfg.zeroText ? 'text' : 'number';
+    const onCh = cfg.zeroText
+      ? `setRulePairVal('${id}','${side}', (this.value.trim()===''||this.value==='${cfg.zeroText}'||this.value==='∞') ? 0 : clampInt(+this.value,${cfg.min},${cfg.max}))`
+      : (isFloat
+          ? `setRulePairVal('${id}','${side}', clampFloat(+this.value,${cfg.min},${cfg.max}))`
+          : `setRulePairVal('${id}','${side}', clampInt(+this.value,${cfg.min},${cfg.max}))`);
+    return `
+      <div class="stepper full">
+        <button type="button" class="step-btn" onclick="setRulePairVal('${id}','${side}',${dec})">−</button>
+        <input type="${type}" inputmode="${isFloat ? 'decimal' : 'numeric'}" class="step-input wide" value="${disp}" onfocus="this.select()" onchange="${onCh}" />
+        <button type="button" class="step-btn" onclick="setRulePairVal('${id}','${side}',${inc})">+</button>
+      </div>`;
+  };
+  const body = !open
+    ? makeStepper('both', p.b)
+    : `<div class="split-cols">
+         <div class="side-row col blue"><span class="side-tag blue"><i class="side-dot blue"></i>我方</span>${makeStepper('b', p.b)}</div>
+         <div class="side-row col red"><span class="side-tag red"><i class="side-dot red"></i>敌方</span>${makeStepper('r', p.r)}</div>
+       </div>`;
+  return `
+    <div class="setting-tile"${cfg.tip ? ` title="${cfg.tip}"` : ''}>
+      <div class="tile-top">
+        <span class="tile-label">${label}</span>
+        <span class="tile-top-right">${dualValHtml(r, id, cfg.fmt)}${splitBtnHtml(r, id)}</span>
+      </div>
+      ${body}
+    </div>`;
+}
+
+function buildRuleSanitySliderTile(r, id, label, minV, maxV, tip = '') {
+  const open = isRuleGroupSplitOpen(r, id);
+  const p = getRulePair(r, id);
+  const body = !open
+    ? `<input type="range" id="rngRule_${id}_both" min="${minV}" max="${maxV}" step="1" value="${p.b}" oninput="onSanitySliderInput('${id}','both',this)" />`
+    : `<div class="split-cols">
+         <div class="side-row col blue">
+           <div class="tile-top"><span class="side-tag blue"><i class="side-dot blue"></i>我方</span><span class="tile-val" id="valRule_${id}_b">${p.b}</span></div>
+           <input type="range" id="rngRule_${id}_b" min="${minV}" max="${maxV}" step="1" value="${p.b}" oninput="onSanitySliderInput('${id}','b',this)" />
+         </div>
+         <div class="side-row col red">
+           <div class="tile-top"><span class="side-tag red"><i class="side-dot red"></i>敌方</span><span class="tile-val" id="valRule_${id}_r">${p.r}</span></div>
+           <input type="range" id="rngRule_${id}_r" min="${minV}" max="${maxV}" step="1" value="${p.r}" oninput="onSanitySliderInput('${id}','r',this)" />
+         </div>
+       </div>`;
+  return `
+    <div class="setting-tile"${tip ? ` title="${tip}"` : ''}>
+      <div class="tile-top">
+        <span class="tile-label">${label}</span>
+        <span class="tile-top-right">${dualValHtml(r, id, v => `${v}`, `valRule_${id}`)}${splitBtnHtml(r, id)}</span>
+      </div>
+      ${body}
+    </div>`;
+}
+
+function buildRuleSwitchTile(r, id, label, sub = '') {
+  const open = isRuleGroupSplitOpen(r, id);
+  const p = getRulePair(r, id);
+  if (!open) {
+    return `
+      <div class="setting-tile row-mode">
+        <div>
+          <div class="tile-label">${label}</div>
+          ${sub ? `<div class="tile-sub">${sub}</div>` : ''}
+        </div>
+        <div class="tile-top-right">
+          <label class="switch">
+            <input type="checkbox" ${p.b ? 'checked' : ''} onchange="setRulePairVal('${id}','both',this.checked)" />
+            <span class="switch-track"></span>
+          </label>
+          ${splitBtnHtml(r, id)}
+        </div>
+      </div>`;
+  }
+  return `
+    <div class="setting-tile">
+      <div class="tile-top">
+        <span class="tile-label">${label}</span>
+        ${splitBtnHtml(r, id)}
+      </div>
+      <div class="split-cols">
+        <div class="side-row blue">
+          <span class="side-tag blue"><i class="side-dot blue"></i>我方</span>
+          <label class="switch"><input type="checkbox" ${p.b ? 'checked' : ''} onchange="setRulePairVal('${id}','b',this.checked)" /><span class="switch-track"></span></label>
+        </div>
+        <div class="side-row red">
+          <span class="side-tag red"><i class="side-dot red"></i>敌方</span>
+          <label class="switch"><input type="checkbox" ${p.r ? 'checked' : ''} onchange="setRulePairVal('${id}','r',this.checked)" /><span class="switch-track"></span></label>
+        </div>
+      </div>
+    </div>`;
+}
+
+function buildRulePassiveTile(r, id, label, freeWord) {
+  const open = isRuleGroupSplitOpen(r, id);
+  const p = getRulePair(r, id);
+  const makeCtrl = (side, st) => {
+    const minV = st.mode === 'set' ? 0 : -99;
+    return `
+      <div class="passive-cost-row">
+        <div class="seg-group">
+          <button type="button" class="seg-btn${st.mode === 'delta' ? ' active' : ''}" onclick="setPassivePart('${id}','${side}',{mode:'delta'})">增减</button>
+          <button type="button" class="seg-btn${st.mode === 'set' ? ' active' : ''}" onclick="setPassivePart('${id}','${side}',{mode:'set'})">固定</button>
+        </div>
+        <div class="stepper">
+          <button type="button" class="step-btn" onclick="setPassivePart('${id}','${side}',{val:${st.val - 1}})">−</button>
+          <input type="number" class="step-input" min="${minV}" max="99" value="${st.val}" onfocus="this.select()" onchange="setPassivePart('${id}','${side}',{val:+this.value})" />
+          <button type="button" class="step-btn" onclick="setPassivePart('${id}','${side}',{val:${st.val + 1}})">+</button>
+        </div>
+      </div>`;
+  };
+  const body = !open
+    ? makeCtrl('both', p.b)
+    : `<div class="split-stack">
+         <div class="side-row col blue"><span class="side-tag blue"><i class="side-dot blue"></i>我方</span>${makeCtrl('b', p.b)}</div>
+         <div class="side-row col red"><span class="side-tag red"><i class="side-dot red"></i>敌方</span>${makeCtrl('r', p.r)}</div>
+       </div>`;
+  return `
+    <div class="setting-tile" title="增减：在原版需求上加减（0=原版）；固定：统一设为该值（0=${freeWord}）">
+      <div class="tile-top">
+        <span class="tile-label">${label}</span>
+        <span class="tile-top-right">${dualValHtml(r, id, st => isRuleGroupAsymmetric(r, id) ? formatPassiveCostShort(st, freeWord) : formatPassiveCostLabel(st, freeWord))}${splitBtnHtml(r, id)}</span>
+      </div>
+      ${body}
+    </div>`;
+}
+
+function buildRuleStaggerTile(r) {
+  const id = 'removeStagger';
+  const open = isRuleGroupSplitOpen(r, id);
+  const p = getRulePair(r, id);
+  const fmt = v => v < 0 ? '全部' : (v === 0 ? '原版' : `-${v}`);
+  const makeCtrl = (side, val) => {
+    const all = val < 0;
+    const cur = all ? 0 : val;
+    return `
+      <div class="stagger-split">
+        <div class="stepper full${all ? ' dimmed' : ''}">
+          <button type="button" class="step-btn" onclick="setRulePairVal('${id}','${side}',${clampInt(cur - 1, 0, 99)})">−</button>
+          <input type="number" class="step-input wide" min="0" max="99" value="${cur}" onfocus="this.select()" onchange="setRulePairVal('${id}','${side}',clampInt(+this.value,0,99))" />
+          <button type="button" class="step-btn" onclick="setRulePairVal('${id}','${side}',${clampInt(cur + 1, 0, 99)})">+</button>
+        </div>
+        <button type="button" class="stagger-all-btn${all ? ' active' : ''}" onclick="setRulePairVal('${id}','${side}',${all ? 0 : -1})">全部</button>
+      </div>`;
+  };
+  const body = !open
+    ? makeCtrl('both', p.b)
+    : `<div class="split-cols">
+         <div class="side-row col blue"><span class="side-tag blue"><i class="side-dot blue"></i>我方</span>${makeCtrl('b', p.b)}</div>
+         <div class="side-row col red"><span class="side-tag red"><i class="side-dot red"></i>敌方</span>${makeCtrl('r', p.r)}</div>
+       </div>`;
+  return `
+    <div class="setting-tile">
+      <div class="tile-top">
+        <span class="tile-label">移除混乱条</span>
+        <span class="tile-top-right">${dualValHtml(r, id, fmt)}${splitBtnHtml(r, id)}</span>
+      </div>
+      ${body}
+    </div>`;
+}
+
+function buildRuleResistTile(r) {
+  const id = 'resist';
+  const open = isRuleGroupSplitOpen(r, id);
+  const p = getRulePair(r, id);
+  const isDef = st => Math.abs(st.e - 0.5) < 0.001 && Math.abs(st.n - 1.0) < 0.001 && Math.abs(st.w - 2.0) < 0.001;
+  const fmt = st => isDef(st) ? '原版 (0.5 / 1 / 2)' : `${st.e} / ${st.n} / ${st.w}`;
+  const fmtShort = st => isDef(st) ? '原版' : `${st.e}/${st.n}/${st.w}`;
+  const makeRow = (side, st) => {
+    const cells = [
+      { f: 'e', lbl: '耐性', def: '0.5', c: 'endure' },
+      { f: 'n', lbl: '一般', def: '1.0', c: 'normal' },
+      { f: 'w', lbl: '脆弱', def: '2.0', c: 'weak' }
+    ];
+    return `<div class="resist-row">${cells.map(it => `
+      <div class="resist-cell">
+        <div class="resist-cell-head ${it.c}"><span>${it.lbl}</span><span>${it.def}</span></div>
+        <div class="stepper">
+          <button type="button" class="step-btn" onclick="setResistPart('${side}','${it.f}',${st[it.f] - 0.25})">−</button>
+          <input type="number" class="step-input" min="0.05" max="5" step="any" value="${st[it.f]}" onfocus="this.select()" onchange="setResistPart('${side}','${it.f}',+this.value)" />
+          <button type="button" class="step-btn" onclick="setResistPart('${side}','${it.f}',${st[it.f] + 0.25})">+</button>
+        </div>
+      </div>`).join('')}</div>`;
+  };
+  const body = !open
+    ? makeRow('both', p.b)
+    : `<div class="split-stack">
+         <div class="side-row col blue"><span class="side-tag blue"><i class="side-dot blue"></i>我方</span>${makeRow('b', p.b)}</div>
+         <div class="side-row col red"><span class="side-tag red"><i class="side-dot red"></i>敌方</span>${makeRow('r', p.r)}</div>
+       </div>`;
+  return `
+    <div class="setting-tile" title="物理与罪孽抗性系数（默认 0.5 / 1.0 / 2.0）">
+      <div class="tile-top">
+        <span class="tile-label">抗性系数</span>
+        <span class="tile-top-right">${dualValHtml(r, id, st => isRuleGroupAsymmetric(r, id) ? fmtShort(st) : fmt(st))}${splitBtnHtml(r, id)}</span>
+      </div>
+      ${body}
+    </div>`;
 }
 
 function renderRulesForm() {
@@ -4405,182 +4883,122 @@ function renderRulesForm() {
   document.getElementById('rulesStateBadge').textContent = r.enabled ? '开' : '关';
   document.getElementById('rulesCardsGrid').classList.toggle('dimmed', !r.enabled);
 
-  document.getElementById('numInitialEgo').value = r.initialEgoResources;
-  document.getElementById('subInitialEgo').textContent = r.initialEgoResources === 0 ? '0 = 原版' : `双方 7 种各 ${r.initialEgoResources}`;
-
-  const ownedSt = getPassiveCostState(r, 'owned');
-  const resSt = getPassiveCostState(r, 'resonance');
-  const elOwnedVal = document.getElementById('valOwnedPassiveCost');
-  if (elOwnedVal) elOwnedVal.textContent = formatPassiveCostLabel(ownedSt.mode, ownedSt.val, '免资源');
-  const elOwnedNum = document.getElementById('numOwnedPassiveCost');
-  if (elOwnedNum) {
-    elOwnedNum.min = ownedSt.mode === 'set' ? '0' : '-99';
-    elOwnedNum.max = '99';
-    elOwnedNum.value = ownedSt.val;
-  }
-  document.getElementById('btnOwnedModeDelta')?.classList.toggle('active', ownedSt.mode === 'delta');
-  document.getElementById('btnOwnedModeSet')?.classList.toggle('active', ownedSt.mode === 'set');
-
-  const elResVal = document.getElementById('valResPassiveCost');
-  if (elResVal) elResVal.textContent = formatPassiveCostLabel(resSt.mode, resSt.val, '免共鸣');
-  const elResNum = document.getElementById('numResPassiveCost');
-  if (elResNum) {
-    elResNum.min = resSt.mode === 'set' ? '0' : '-99';
-    elResNum.max = '99';
-    elResNum.value = resSt.val;
-  }
-  document.getElementById('btnResModeDelta')?.classList.toggle('active', resSt.mode === 'delta');
-  document.getElementById('btnResModeSet')?.classList.toggle('active', resSt.mode === 'set');
-
-  const cap = clampInt(r.coinProbCapPercent, 50, 95);
+  const cap = clampInt(r.coinProbCapPercent ?? 95, 50, 95);
   const floor = 100 - cap;
-  const rngCoin = document.getElementById('rngCoinCap');
-  rngCoin.value = cap;
-  paintSliderTrack(rngCoin);
-  document.getElementById('numCoinCap').value = cap;
-  document.getElementById('valCoinCap').textContent = `${floor}% – ${cap}%`;
 
-  document.getElementById('numMaxPart').value = r.maxParticipants;
-  document.getElementById('subMaxPart').textContent = r.maxParticipants === 0
-    ? '0 = 全部上场，超出按编号作后备'
-    : `双方各最多 ${r.maxParticipants} 人同时在场，超出作后备`;
-
-  const pCap = clampInt(r.playerSlots || 0, 0, 48);
-  const eCap = clampInt(r.enemySlots || 0, 0, 48);
-  const numPS = document.getElementById('numPlayerSlots');
-  const valPS = document.getElementById('valPlayerSlots');
-  if (numPS) numPS.value = pCap === 0 ? '不限' : String(pCap);
-  if (valPS) valPS.textContent = pCap === 0 ? '不限' : `≤ ${pCap} 槽`;
-  const numES = document.getElementById('numEnemySlots');
-  const valES = document.getElementById('valEnemySlots');
-  if (numES) numES.value = eCap === 0 ? '不限' : String(eCap);
-  if (valES) valES.textContent = eCap === 0 ? '不限' : `≤ ${eCap} 槽`;
-
-  const rngPSan = document.getElementById('rngPlayerSan');
-  rngPSan.value = r.playerMaxSanity;
-  paintSliderTrack(rngPSan);
-  document.getElementById('valPlayerSan').textContent = `${r.playerMaxSanity}`;
-
-  const rngESan = document.getElementById('rngEnemySan');
-  rngESan.value = r.enemyMaxSanity;
-  paintSliderTrack(rngESan);
-  document.getElementById('valEnemySan').textContent = `${r.enemyMaxSanity}`;
-
-  const pMinSan = Number.isFinite(+r.playerMinSanity) ? clampInt(+r.playerMinSanity, -45, r.playerMaxSanity) : -45;
-  const eMinSan = Number.isFinite(+r.enemyMinSanity) ? clampInt(+r.enemyMinSanity, -45, r.enemyMaxSanity) : -45;
-  const rngPMinSan = document.getElementById('rngPlayerMinSan');
-  if (rngPMinSan) {
-    rngPMinSan.value = pMinSan;
-    paintSliderTrack(rngPMinSan);
-  }
-  const valPMinSan = document.getElementById('valPlayerMinSan');
-  if (valPMinSan) valPMinSan.textContent = `${pMinSan}`;
-
-  const rngEMinSan = document.getElementById('rngEnemyMinSan');
-  if (rngEMinSan) {
-    rngEMinSan.value = eMinSan;
-    paintSliderTrack(rngEMinSan);
-  }
-  const valEMinSan = document.getElementById('valEnemyMinSan');
-  if (valEMinSan) valEMinSan.textContent = `${eMinSan}`;
-
-  document.getElementById('chkDeathSanity').checked = !!r.allowAllyDeathSanityLoss;
-  document.getElementById('chkSlotTransfer').checked = !!r.slotTransfer;
-  document.getElementById('chkSmartTargeting').checked = !!r.smartTargeting;
-  const freeEl = document.getElementById('chkFreeEgo');
-  if (freeEl) freeEl.checked = !!r.freeEgoResources;
-  if (state.config) {
-    const growthEl = document.getElementById('chkSlotGrowth');
-    if (growthEl) growthEl.checked = !!state.config.enableSlotGrowthPerRound;
+  const resCard = document.getElementById('ruleCardResources');
+  if (resCard) {
+    resCard.innerHTML = [
+      buildRuleRowStepperTile(r, 'initialEgo', '初始 E.G.O 资源', v => v === 0 ? '0 = 原版' : `双方 7 种各 ${v}`, { min: 0, max: 99 }),
+      buildRulePassiveTile(r, 'ownedPassive', '持有型被动所需资源', '免资源'),
+      buildRulePassiveTile(r, 'resPassive', '共鸣型被动所需资源', '免共鸣'),
+      buildRuleSwitchTile(r, 'freeEgo', '使用 E.G.O 不消耗资源'),
+      `<div class="setting-tile">
+         <div class="tile-top">
+           <span class="tile-label-row">
+             <span class="tile-label">硬币正面概率上限</span>
+             <button type="button" class="help-q-btn" onclick="openCoinCapHelp(event)" title="查看说明">?</button>
+           </span>
+           <span class="tile-val" id="valCoinCap">${floor}% – ${cap}%</span>
+         </div>
+         <div class="slider-with-num">
+           <input type="range" id="rngCoinCap" min="50" max="95" step="1" value="${cap}" oninput="onCoinCapSliderInput(+this.value, true)" />
+           <span class="inline-pct-box">
+             <input type="number" id="numCoinCap" min="50" max="95" value="${cap}" onchange="onCoinCapSliderInput(+this.value, false)" />%
+           </span>
+         </div>
+       </div>`
+    ].join('');
+    const rngCoin = document.getElementById('rngCoinCap');
+    if (rngCoin) paintSliderTrack(rngCoin);
   }
 
-  document.getElementById('numPlayerHp').value = r.playerHpMultiplier;
-  document.getElementById('valPlayerHp').textContent = `${r.playerHpMultiplier}x`;
-
-  document.getElementById('numEnemyHp').value = r.enemyHpMultiplier;
-  document.getElementById('valEnemyHp').textContent = `${r.enemyHpMultiplier}x`;
-
-  const numPCl = document.getElementById('numPlayerClash');
-  if (numPCl) numPCl.value = r.playerClashPower || 0;
-  document.getElementById('valPlayerClash').textContent = r.playerClashPower > 0 ? `+${r.playerClashPower}` : `${r.playerClashPower || 0}`;
-
-  const numECl = document.getElementById('numEnemyClash');
-  if (numECl) numECl.value = r.enemyClashPower || 0;
-  document.getElementById('valEnemyClash').textContent = r.enemyClashPower > 0 ? `+${r.enemyClashPower}` : `${r.enemyClashPower || 0}`;
-
-  const rE = Number.isFinite(+r.resistEndure) ? +r.resistEndure : 0.5;
-  const rN = Number.isFinite(+r.resistNormal) ? +r.resistNormal : 1.0;
-  const rW = Number.isFinite(+r.resistWeak) ? +r.resistWeak : 2.0;
-  const elRE = document.getElementById('numResistEndure');
-  const elRN = document.getElementById('numResistNormal');
-  const elRW = document.getElementById('numResistWeak');
-  if (elRE) elRE.value = rE;
-  if (elRN) elRN.value = rN;
-  if (elRW) elRW.value = rW;
-  const valRS = document.getElementById('valResistSummary');
-  if (valRS) {
-    const isDef = Math.abs(rE - 0.5) < 0.001 && Math.abs(rN - 1.0) < 0.001 && Math.abs(rW - 2.0) < 0.001;
-    valRS.textContent = isDef ? '原版 (0.5 / 1 / 2)' : `${rE} / ${rN} / ${rW}`;
+  const slotCard = document.getElementById('ruleCardSlotsSanity');
+  if (slotCard) {
+    const split1 = isRuleGroupSplitOpen(r, 'slotTransfer') || isRuleGroupSplitOpen(r, 'slotGrowth');
+    const split2 = isRuleGroupSplitOpen(r, 'deathSanityLoss');
+    slotCard.innerHTML = [
+      buildRuleRowStepperTile(
+        r, 'maxParticipants', '最大在场人数',
+        v => v === 0 ? '0 = 全部上场，超出按编号作后备' : `双方各最多 ${v} 人同时在场，超出作后备`,
+        { min: 0, max: 12 }
+      ),
+      buildRuleStepperTile(r, 'teamSlots', '总行动槽上限', {
+        min: 0, max: 48, step: 1, zeroText: '不限',
+        fmt: v => v === 0 ? '不限' : `≤ ${v} 槽`
+      }),
+      buildRuleSanitySliderTile(r, 'maxSanity', '理智上限', 0, 45),
+      buildRuleSanitySliderTile(r, 'minSanity', '理智下限', -45, 45, '默认 -45（高于 -45 时不会跌至 -45 触发恐慌/侵蚀）'),
+      `<div class="${split1 ? 'tiles-stack' : 'tiles-grid-2'}">
+         ${buildRuleSwitchTile(r, 'slotTransfer', '槽位转移机制', '减员且无后备时槽位由队友继承')}
+         ${buildRuleSwitchTile(r, 'slotGrowth', '回合自动加槽', '按单位上限逐回合增槽')}
+       </div>`,
+      `<div class="${split2 ? 'tiles-stack' : 'tiles-grid-2'}">
+         ${buildRuleSwitchTile(r, 'deathSanityLoss', '队友阵亡降理智')}
+         <div class="setting-tile row-mode">
+           <div>
+             <div class="tile-label-row">
+               <span class="tile-label">双方索敌优化</span>
+               <button type="button" class="help-q-btn" onclick="openSmartTargetHelp(event)" title="查看具体规则">?</button>
+             </div>
+             <div class="tile-sub">高拼点率 · 防集火 · 防残血溢出</div>
+           </div>
+           <label class="switch">
+             <input type="checkbox" ${r.smartTargeting ? 'checked' : ''} onchange="updateRule('smartTargeting', this.checked)" />
+             <span class="switch-track"></span>
+           </label>
+         </div>
+       </div>`
+    ].join('');
+    slotCard.querySelectorAll('input[type="range"]').forEach(paintSliderTrack);
   }
 
-  const isAllStagger = r.enemyRemoveStagger < 0;
-  document.getElementById('valRemoveStagger').textContent = isAllStagger ? '全部' : (r.enemyRemoveStagger === 0 ? '原版' : `-${r.enemyRemoveStagger}`);
-  const numStag = document.getElementById('numRemoveStagger');
-  if (numStag) numStag.value = isAllStagger ? 0 : (r.enemyRemoveStagger || 0);
-  document.getElementById('staggerNumStepper')?.classList.toggle('dimmed', isAllStagger);
-  document.getElementById('btnRemoveStaggerAll')?.classList.toggle('active', isAllStagger);
+  const combatCard = document.getElementById('ruleCardCombat');
+  if (combatCard) {
+    combatCard.innerHTML = [
+      buildRuleStepperTile(r, 'hpMult', '血量倍率', {
+        min: 0.1, max: 20, step: 0.1, isFloat: true,
+        fmt: v => `${v}x`
+      }),
+      buildRuleStepperTile(r, 'clashPower', '拼点威力', {
+        min: -99, max: 99, step: 1,
+        fmt: v => v > 0 ? `+${v}` : `${v}`,
+        tip: '范围 -99 ~ +99（拼点威力提升/降低层数上限）'
+      }),
+      buildRuleResistTile(r),
+      buildRuleStaggerTile(r)
+    ].join('');
+  }
 }
 
 function updateRule(key, val) {
   state.rules[key] = val;
-  if (key === 'playerMinSanity' && val > (state.rules.playerMaxSanity ?? 45)) {
-    state.rules.playerMaxSanity = clampInt(val, 0, 45);
-  } else if (key === 'playerMaxSanity' && val < (state.rules.playerMinSanity ?? -45)) {
-    state.rules.playerMinSanity = clampInt(val, -45, 45);
-  } else if (key === 'enemyMinSanity' && val > (state.rules.enemyMaxSanity ?? 45)) {
-    state.rules.enemyMaxSanity = clampInt(val, 0, 45);
-  } else if (key === 'enemyMaxSanity' && val < (state.rules.enemyMinSanity ?? -45)) {
-    state.rules.enemyMinSanity = clampInt(val, -45, 45);
-  }
   markDirty(true);
   renderRulesForm();
-  if (key === 'maxParticipants' || key === 'enabled') {
-    renderVsArena();
+  renderVsArena();
+  if (key === 'enabled') {
     renderRosterGallery();
     renderFormationPreview();
   }
 }
-function stepRule(key, delta, lo, hi) { updateRule(key, clampInt((state.rules[key] || 0) + delta, lo, hi)); }
-function setTeamSlotCapInput(key, rawVal) {
-  const s = String(rawVal ?? '').trim();
-  if (!s || s === '不限' || s === '∞' || s === '0') {
-    updateRule(key, 0);
-    return;
-  }
-  const n = parseInt(s, 10);
-  updateRule(key, Number.isFinite(n) ? clampInt(n, 0, 48) : (state.rules[key] || 0));
-}
-function stepRuleFloat(key, delta, lo, hi) { updateRule(key, clampFloat((state.rules[key] || 1) + delta, lo, hi)); }
 function clampResist(v, fb) {
   const n = Number(v);
   if (!Number.isFinite(n)) return fb;
   return Math.round(Math.max(0.05, Math.min(5, n)) * 100) / 100;
-}
-function stepResist(key, delta) {
-  const fb = key === 'resistEndure' ? 0.5 : (key === 'resistWeak' ? 2.0 : 1.0);
-  const cur = Number.isFinite(+state.rules[key]) ? +state.rules[key] : fb;
-  updateRule(key, clampResist(cur + delta, fb));
 }
 
 async function resetRulesDraft() {
   try {
     const res = await fetch('/api/rules/default');
     const data = await res.json();
-    state.rules = data.rules;
+    RULE_SPLIT_OPEN.clear();
+    state.rules = normalizeLoadedRules(data.rules);
     if (state.config) state.config.enableSlotGrowthPerRound = false;
     markDirty(true);
     renderRulesForm();
     renderVsArena();
+    renderRosterGallery();
+    renderFormationPreview();
     showToast('已恢复默认规则');
   } catch {}
 }
@@ -4669,6 +5087,7 @@ function updateScene(field, value) {
     document.querySelectorAll('#mapStageChips .chip-btn').forEach(btn => {
       btn.classList.toggle('active', (btn.dataset.val || '').toLowerCase() === value.trim().toLowerCase());
     });
+    syncSceneLinkedPositions(value, true);
     scheduleStagePreview(value, false);
   } else if (field === 'bgmStageLabel') {
     document.querySelectorAll('#bgmStageChips .chip-btn').forEach(btn => {
@@ -4950,6 +5369,7 @@ async function saveAndHotReload(opts = {}) {
 
   saveInFlight = true;
   pendingAutoSave = false;
+  const savedRevision = dirtyRevision;
   const btn = document.getElementById('saveBtn');
   if (!silent && btn) {
     btn.disabled = true;
@@ -4968,10 +5388,15 @@ async function saveAndHotReload(opts = {}) {
       if (!silent) showToast('保存失败: ' + (data.error || ''), true);
       return;
     }
-    if (!pendingAutoSave) {
+    if (!pendingAutoSave && dirtyRevision === savedRevision) {
       state.dirty = false;
       if (btn) btn.classList.remove('dirty');
       setSaveStatus('saved', '已保存');
+    } else {
+      pendingAutoSave = true;
+      state.dirty = true;
+      if (btn) btn.classList.add('dirty');
+      setSaveStatus('pending', '待保存');
     }
     if (!silent) showToast(data.message || '已保存并热重载');
   } catch {
@@ -4983,9 +5408,11 @@ async function saveAndHotReload(opts = {}) {
       btn.disabled = false;
       btn.textContent = '保存并应用';
     }
-    if (pendingAutoSave) {
+    if (pendingAutoSave && state.dirty) {
       pendingAutoSave = false;
       saveAndHotReload({ silent: true });
+    } else {
+      pendingAutoSave = false;
     }
   }
 }
@@ -5004,7 +5431,7 @@ window.__mvReloadFromServer = async function (opts = {}) {
       if (!Array.isArray(state.config.allies)) state.config.allies = [];
       if (!Array.isArray(state.config.enemies)) state.config.enemies = [];
     }
-    if (data.rules) state.rules = data.rules;
+    if (data.rules) state.rules = normalizeLoadedRules(data.rules);
     if (data.presets) state.presets = data.presets;
     if (data.presetDetails) state.presetDetails = data.presetDetails;
     if (data.gameStatus) state.gameStatus = data.gameStatus;
