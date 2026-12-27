@@ -83,6 +83,12 @@
     side: 'ally', // 'ally' | 'enemy'
     keyword: 'ALL',
     tier: 0, // 0 = all, 1..5
+    sort: (function () {
+      try {
+        const s = localStorage.getItem('mv_egogift_sort');
+        return (s === 'tier' || s === 'oldest' || s === 'newest') ? s : 'newest';
+      } catch (e) { return 'newest'; }
+    })(),
     search: '',
     visibleLimit: 60,
     modalGiftId: 0,
@@ -465,6 +471,18 @@
       return true;
     });
 
+    if (ui.sort === 'newest' || ui.sort === 'oldest') {
+      const asc = ui.sort === 'oldest';
+      filtered.sort((a, b) => {
+        const oa = typeof a.order === 'number' ? a.order : 0;
+        const ob = typeof b.order === 'number' ? b.order : 0;
+        if (oa !== ob) return asc ? (oa - ob) : (ob - oa);
+        return asc ? (a.id - b.id) : (b.id - a.id);
+      });
+    } else {
+      filtered.sort((a, b) => (a.tier - b.tier) || (a.id - b.id));
+    }
+
     if (countEl) countEl.textContent = filtered.length + ' / ' + ui.gifts.length;
 
     if (filtered.length === 0) {
@@ -666,6 +684,10 @@
           '<div class="egogift-toolbar">' +
             '<div class="egogift-toolbar-top">' +
               '<input type="search" class="egogift-search" id="egogiftSearchInput" placeholder="搜索饰品名称或 ID..." autocomplete="off" />' +
+              '<div class="egogift-sort-seg" id="egogiftSortSeg">' +
+                '<button type="button" class="egogift-sort-btn' + (ui.sort !== 'tier' ? ' active' : '') + '" data-eg-sort="time" title="按上线先后排序（再次点击切换新旧）">' + (ui.sort === 'oldest' ? '最早 ↑' : '最新 ↓') + '</button>' +
+                '<button type="button" class="egogift-sort-btn' + (ui.sort === 'tier' ? ' active' : '') + '" data-eg-sort="tier">阶位</button>' +
+              '</div>' +
               '<span class="egogift-count-label" id="egogiftMatchCount">0 / 0</span>' +
             '</div>' +
             '<div class="egogift-filter-row" id="egogiftKwRow">' +
@@ -760,6 +782,26 @@
         ui.tier = Number(tierBtn.dataset.tier) || 0;
         ui.visibleLimit = 60;
         pane.querySelectorAll('[data-tier]').forEach(b => b.classList.toggle('active', b === tierBtn));
+        renderCatalogGrid();
+        return;
+      }
+      const sortBtn = e.target.closest('[data-eg-sort]');
+      if (sortBtn) {
+        const mode = sortBtn.dataset.egSort;
+        if (mode === 'time') {
+          ui.sort = ui.sort === 'newest' ? 'oldest' : 'newest';
+        } else {
+          ui.sort = 'tier';
+        }
+        try { localStorage.setItem('mv_egogift_sort', ui.sort); } catch (err) {}
+        ui.visibleLimit = 60;
+        const timeBtn = pane.querySelector('[data-eg-sort="time"]');
+        const tBtn = pane.querySelector('[data-eg-sort="tier"]');
+        if (timeBtn) {
+          timeBtn.classList.toggle('active', ui.sort !== 'tier');
+          timeBtn.textContent = ui.sort === 'oldest' ? '最早 ↑' : '最新 ↓';
+        }
+        if (tBtn) tBtn.classList.toggle('active', ui.sort === 'tier');
         renderCatalogGrid();
         return;
       }

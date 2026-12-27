@@ -353,6 +353,45 @@
   box-shadow: 0 0 0 3px rgba(45, 123, 194, 0.12);
 }
 
+.egogift-sort-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--tile-border);
+  flex-shrink: 0;
+}
+
+.egogift-sort-btn {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.egogift-sort-btn:hover {
+  color: var(--ink-deep);
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.egogift-sort-btn.active {
+  background: var(--blue-main);
+  color: #fff;
+}
+
+.egogift-catalog-panel.enemy-mode .egogift-sort-btn.active {
+  background: var(--red-main);
+}
+
 .egogift-count-label {
   font-family: var(--font-mono);
   font-size: 12px;

@@ -1125,6 +1125,21 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
 }
 .picker-drawer.open { transform: translateX(0); visibility: visible; pointer-events: auto; }
 
+.picker-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.picker-toolbar .text-input { flex: 1; min-width: 180px; }
+.picker-seg {
+  display: inline-flex; align-items: center; padding: 3px; gap: 2px; border-radius: 10px;
+  background: rgba(255,255,255,0.72); border: 1px solid rgba(45,123,194,0.18); flex-shrink: 0;
+}
+.picker-seg-btn {
+  height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 7px;
+  background: transparent; color: var(--ink-muted); font-size: 12px; font-weight: 700;
+  cursor: pointer; white-space: nowrap; transition: all 0.14s var(--ease-out);
+}
+.picker-seg-btn:hover { color: var(--ink-deep); background: rgba(255,255,255,0.85); }
+.picker-seg-btn.active { background: var(--blue-main); color: #fff; }
+.picker-seg-btn.active.is-mod { background: var(--prism-violet); color: #fff; }
+
 .sinner-filter-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .filter-pill {
   border: 1px solid rgba(45,123,194,0.16); background: rgba(255,255,255,0.84); color: var(--ink-body);
@@ -1155,6 +1170,13 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
 .pick-rank.rank-1 { color: #d8e1ee; }
 .pick-rank.rank-2 { color: #ff5a6b; }
 .pick-rank.rank-3 { color: #f6c453; }
+.pick-mod-tag {
+  position: absolute; top: 6px; right: 6px; padding: 1px 6px; border-radius: 4px;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 800; letter-spacing: 0.4px;
+  background: rgba(91,60,196,0.88); color: #f3eeff; border: 1px solid rgba(255,255,255,0.24);
+}
+.pick-card.is-mod { border-color: rgba(139,108,232,0.28); }
+.pick-card.is-mod:hover { border-color: var(--prism-violet); box-shadow: 0 10px 24px rgba(108,76,204,0.18); }
 .pick-info { padding: 8px 9px; flex-shrink: 0; }
 .pick-title { font-size: 12.5px; font-weight: 800; color: var(--ink-deep); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pick-sub { font-size: 11px; color: var(--ink-muted); margin-top: 2px; font-family: var(--font-mono); }
@@ -1582,7 +1604,7 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
 }
 </style>
 <link rel="stylesheet" href="/assets/draft/draft.css?v=8" />
-<link rel="stylesheet" href="/assets/egogift/egogift.css?v=5" />
+<link rel="stylesheet" href="/assets/egogift/egogift.css?v=6" />
 </head>
 <body>
 
@@ -1905,7 +1927,18 @@ input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; transform: 
     </div>
     <button class="btn btn-ghost" onclick="closeOverlays()">关闭</button>
   </div>
-  <input type="text" class="text-input" id="pickerSearch" placeholder="搜索人格 / 罪人 / ID..." oninput="schedulePickerGridRender()" />
+  <div class="picker-toolbar">
+    <input type="text" class="text-input" id="pickerSearch" placeholder="搜索人格 / 罪人 / ID..." oninput="schedulePickerGridRender()" />
+    <div class="picker-seg" id="pickerSourceSeg" style="display:none;">
+      <button type="button" class="picker-seg-btn active" data-src="all" onclick="setPickerSource('all')">全部</button>
+      <button type="button" class="picker-seg-btn" data-src="vanilla" onclick="setPickerSource('vanilla')">原版</button>
+      <button type="button" class="picker-seg-btn is-mod" data-src="mod" onclick="setPickerSource('mod')">MOD</button>
+    </div>
+    <div class="picker-seg" id="pickerSortSeg">
+      <button type="button" class="picker-seg-btn active" data-sort="default" onclick="setPickerSort('default')">默认</button>
+      <button type="button" class="picker-seg-btn" data-sort="date" onclick="setPickerSort('date')" title="按上线时间排序（再次点击切换新旧）">最新 ↓</button>
+    </div>
+  </div>
   <div class="sinner-filter-row" id="sinnerFilterRow"></div>
   <div class="picker-grid" id="pickerGrid"></div>
 </aside>
@@ -2202,6 +2235,8 @@ let state = {
   dirty: false,
   pickerMode: 'add',
   pickerSinner: 0,
+  pickerSource: (localStorage.getItem('mv_picker_source') || 'all'),
+  pickerSort: (localStorage.getItem('mv_picker_sort') || 'default'),
   egoModalTier: 'ALL'
 };
 
@@ -3997,6 +4032,74 @@ function renderSinnerFilters() {
   ).join('');
 }
 
+function isIdentityMod(it) {
+  if (!it) return false;
+  if (typeof it.isMod === 'boolean') return it.isMod;
+  return it.id < 10000 || it.id > 99999;
+}
+
+function formatUpdatedDate(d) {
+  const n = Number(d) || 0;
+  if (n < 19000101) return '';
+  const y = Math.floor(n / 10000);
+  const m = String(Math.floor((n % 10000) / 100)).padStart(2, '0');
+  const day = String(n % 100).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function renderPickerControls() {
+  const srcSeg = document.getElementById('pickerSourceSeg');
+  if (srcSeg) {
+    let modCount = 0;
+    for (let i = 0; i < state.identities.length; i++) {
+      if (isIdentityMod(state.identities[i])) modCount++;
+    }
+    const vanillaCount = state.identities.length - modCount;
+    if (modCount === 0) {
+      srcSeg.style.display = 'none';
+      if (state.pickerSource !== 'all') state.pickerSource = 'all';
+    } else {
+      srcSeg.style.display = 'inline-flex';
+      srcSeg.querySelectorAll('[data-src]').forEach(btn => {
+        const v = btn.dataset.src;
+        btn.classList.toggle('active', state.pickerSource === v);
+        if (v === 'all') btn.title = `全部 (${state.identities.length})`;
+        else if (v === 'vanilla') btn.title = `原版 (${vanillaCount})`;
+        else if (v === 'mod') btn.title = `MOD (${modCount})`;
+      });
+    }
+  }
+  const sortSeg = document.getElementById('pickerSortSeg');
+  if (sortSeg) {
+    const defBtn = sortSeg.querySelector('[data-sort="default"]');
+    const dateBtn = sortSeg.querySelector('[data-sort="date"]');
+    const isDate = state.pickerSort === 'newest' || state.pickerSort === 'oldest';
+    if (defBtn) defBtn.classList.toggle('active', !isDate);
+    if (dateBtn) {
+      dateBtn.classList.toggle('active', isDate);
+      dateBtn.textContent = state.pickerSort === 'oldest' ? '最早 ↑' : '最新 ↓';
+    }
+  }
+}
+
+function setPickerSource(src) {
+  state.pickerSource = (src === 'vanilla' || src === 'mod') ? src : 'all';
+  try { localStorage.setItem('mv_picker_source', state.pickerSource); } catch {}
+  renderPickerControls();
+  renderPickerGrid();
+}
+
+function setPickerSort(mode) {
+  if (mode === 'date') {
+    state.pickerSort = state.pickerSort === 'newest' ? 'oldest' : 'newest';
+  } else {
+    state.pickerSort = 'default';
+  }
+  try { localStorage.setItem('mv_picker_sort', state.pickerSort); } catch {}
+  renderPickerControls();
+  renderPickerGrid();
+}
+
 function setPickerSinner(id) {
   state.pickerSinner = id;
   renderSinnerFilters();
@@ -4009,6 +4112,7 @@ function openPicker(mode) {
   document.getElementById('pickerHeading').textContent = mode === 'replace' ? `更换${sideLbl}人格` : `添加${sideLbl}人格`;
   document.getElementById('backdrop').classList.add('open');
   document.getElementById('pickerDrawer').classList.add('open');
+  renderPickerControls();
   renderPickerGrid();
   setTimeout(() => document.getElementById('pickerSearch').focus(), 200);
 }
@@ -4020,6 +4124,7 @@ function schedulePickerGridRender() {
 }
 
 function renderPickerGrid() {
+  renderPickerControls();
   const grid = document.getElementById('pickerGrid');
   if (!state.catalogStatus.ready && state.identities.length === 0) {
     grid.innerHTML = `
@@ -4032,6 +4137,9 @@ function renderPickerGrid() {
 
   const q = (document.getElementById('pickerSearch').value || '').trim().toLowerCase();
   const list = state.identities.filter(it => {
+    const mod = isIdentityMod(it);
+    if (state.pickerSource === 'vanilla' && mod) return false;
+    if (state.pickerSource === 'mod' && !mod) return false;
     if (state.pickerSinner > 0 && it.characterId !== state.pickerSinner) return false;
     if (state.pickerSinner === -1 && it.characterId >= 1 && it.characterId <= 12) return false;
     if (!q) return true;
@@ -4040,23 +4148,43 @@ function renderPickerGrid() {
         || String(it.id).includes(q);
   });
 
+  if (state.pickerSort === 'newest' || state.pickerSort === 'oldest') {
+    const asc = state.pickerSort === 'oldest';
+    list.sort((a, b) => {
+      const da = Number(a.updatedDate) || 0;
+      const db = Number(b.updatedDate) || 0;
+      if (da !== db) {
+        if (da === 0) return 1;
+        if (db === 0) return -1;
+        return asc ? (da - db) : (db - da);
+      }
+      return asc ? (a.id - b.id) : (b.id - a.id);
+    });
+  }
+
   document.getElementById('pickerCountHint').textContent = `${list.length} / ${state.identities.length}`;
   if (!list.length) {
     grid.innerHTML = `<div style="grid-column:1/-1;padding:48px;text-align:center;color:var(--ink-muted);">无匹配结果</div>`;
     return;
   }
 
+  const showDate = state.pickerSort === 'newest' || state.pickerSort === 'oldest';
   grid.innerHTML = list.map(it => {
     const rk = Math.max(1, Math.min(3, it.rank || 3));
+    const mod = isIdentityMod(it);
+    const dateStr = showDate ? formatUpdatedDate(it.updatedDate) : '';
+    const subText = dateStr ? `${it.name} · ${dateStr}` : `${it.name} · #${it.id}`;
+    const subTitle = dateStr ? `#${it.id} · ${dateStr}` : `#${it.id}`;
     return `
-    <div class="pick-card" onclick="pickIdentity(${it.id})">
+    <div class="pick-card${mod ? ' is-mod' : ''}" onclick="pickIdentity(${it.id})">
       <div class="pick-art-box">
         <img src="${artUrl(it.id, 'info')}" loading="lazy" onerror="this.style.opacity='0'" />
         <span class="pick-rank rank-${rk}">${'0'.repeat(rk)}</span>
+        ${mod ? '<span class="pick-mod-tag">MOD</span>' : ''}
       </div>
       <div class="pick-info">
         <div class="pick-title" title="${esc(it.title)}">${esc(it.title)}</div>
-        <div class="pick-sub">${esc(it.name)} · #${it.id}</div>
+        <div class="pick-sub" title="${esc(subTitle)}">${esc(subText)}</div>
       </div>
     </div>`;
   }).join('');
@@ -5474,6 +5602,6 @@ window.addEventListener('keydown', e => {
 init();
 </script>
 <script src="/assets/draft/draft.js?v=16" defer></script>
-<script src="/assets/egogift/egogift.js?v=9" defer></script>
+<script src="/assets/egogift/egogift.js?v=10" defer></script>
 </body>
 </html>
